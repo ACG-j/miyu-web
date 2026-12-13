@@ -97,25 +97,50 @@ export function pathOf(id, parentOf) {
 }
 
 /**
- * 查找派这个会话的父会话编号：先查会话表（`index.get(id)?.parent`）；不在会话表里的场所子代理或并行支线
+ * 增量维护子会话到父会话的反向索引（`childId -> parentId`）：当父会话的任务表更新或被卸载时调用，
+ * 清除该父会话不再包含的旧子项并写入当前子项，避免每次查找父会话时扫描全部已读入会话。
+ * @param {string} parentId
+ * @param {any[]|null|undefined} jobs
+ * @param {Map<string, string>} childParents
+ * @param {Map<string, Set<string>>} byParent
+ */
+export function syncParentIndex(parentId, jobs, childParents, byParent) {
+  const prev = byParent.get(parentId);
+  const next = new Set();
+  if (Array.isArray(jobs)) {
+    for (const j of jobs) {
+      if (j?.what === 'agent' && typeof j.session === 'string' && j.session && j.session !== parentId) {
+        next.add(j.session);
+      }
+    }
+  }
+  if (prev) {
+    for (const cid of prev) {
+      if (!next.has(cid) && childParents.get(cid) === parentId) childParents.delete(cid);
+    }
+  }
+  for (const cid of next) childParents.set(cid, parentId);
+  if (next.size) byParent.set(parentId, next);
+  else byParent.delete(parentId);
+}
+
+/**
+ * O(1) 查找派这个会话的父会话编号：先查会话表（`index.get(id)?.parent`）；不在会话表里的场所子代理或并行支线
  * （im 卡片跳转进入的会话及其子会话），再照它自己会话状态的 `status.parent`（刷新页面时父会话还没读进来也能认出），
- * 最后兜底扫已读入会话的任务表（兼容还没带 `status.parent` 的旧核心）。找不到或自指返回 `null`。
+ * 最后查已读入父会话任务表的反向索引 `childParents`（兼容还没带 `status.parent` 的旧核心）。找不到或自指返回 `null`。
  * @param {string} id
  * @param {{get(id: string): {parent?: string|null}|undefined}} index
  * @param {Map<string, any>} sessions
- * @param {(id: string) => {session: string}[]} kidsOf
+ * @param {Map<string, string>|null|undefined} childParents
  * @returns {string|null}
  */
-export function resolveParent(id, index, sessions, kidsOf) {
+export function resolveParent(id, index, sessions, childParents) {
   const listed = index.get(id)?.parent;
   if (listed && listed !== id) return listed;
   const fromStatus = sessions.get(id)?.view?.status?.parent;
   if (typeof fromStatus === 'string' && fromStatus && fromStatus !== id) return fromStatus;
-  for (const [pid] of sessions) {
-    if (pid === id) continue;
-    if (kidsOf(pid).some((k) => k.session === id)) return pid;
-  }
-  return null;
+  const fromJobs = childParents?.get(id);
+  return fromJobs && fromJobs !== id ? fromJobs : null;
 }
 
 /**
