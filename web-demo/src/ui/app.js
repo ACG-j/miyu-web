@@ -28,7 +28,7 @@ import { lockedListed, ownRows } from '../model/listed.js';
 import { ChatWidth } from './chat-width.js';
 import { SideColumn } from './side.js';
 import { SidebarWidth } from './sidebar-width.js';
-import { statusFooter, levelLabel, nextLevel, levelParams, previewRing } from '../model/footer.js';
+import { statusFooter, levelLabel, nextLevel, levelParams, previewRing, defaultLevelFromConfig } from '../model/footer.js';
 import { watchOnly } from '../model/watch.js';
 import { movedFrom } from '../model/paths.js';
 import { itemsOf, levelOf } from '../model/entries.js';
@@ -100,6 +100,10 @@ export class App {
     this.desks = new Desks();
     /** 还没开的新会话上点过的权限级别；`null` 是没点过（核心开出来是什么就是什么）。 */
     this.pendingLevel = /** @type {string|null} */ (null);
+    /** 核心配置 `permission.start_read_only` 决定的新会话默认权限级别（没读到之前照 `full`）。 */
+    this.defaultLevel = /** @type {string} */ ('full');
+    /** 问 `permission.start_read_only` 的序号：后发的盖过先发的，旧回应不倒灌。 */
+    this.defaultLevelSeq = 0;
     /**
      * 刚按了发送、核心还没把这一句交回来的（`model/echo.js`）：先画在正文末尾，核心交回来了换成真的那一条（2026-12-02 主人：回车以后先空等
      * 一会儿、自己那句才出现）。`session` 是 `null` 的是还没开出来的新会话。
@@ -562,6 +566,7 @@ export class App {
     this.recapsAgain = /** @type {Map<string, {after: string, text: string}[]>} */ (new Map());
     // 新会话框下面写默认的模型：起来时问一次（问不到的不写，菜单打开时再问）
     this.loadModels().catch(() => {});
+    this.loadDefaultLevel().catch(() => {});
     // 模型、供应商、池的配置变了（设置页、第一次引导、别的头、命令行改的）：重读模型列表，新会话框下面照新的默认写（2026-10-10 项目主人：
     // 引导里选了模型，框下面照旧写原来那个）
     this.store.conn.onPush((method, params) => {
@@ -571,7 +576,9 @@ export class App {
         return;
       }
       if (method !== 'config.changed') return;
-      if (Object.keys(params?.keys ?? {}).some((k) => /^(models|providers|pools)\./.test(k))) this.loadModels().catch(() => {});
+      const keys = Object.keys(params?.keys ?? {});
+      if (keys.some((k) => /^(models|providers|pools)\./.test(k))) this.loadModels().catch(() => {});
+      if (keys.includes('permission.start_read_only')) this.loadDefaultLevel().catch(() => {});
     });
   }
 
@@ -848,6 +855,7 @@ export class App {
     this.sessionsPage?.close();
     // 没读过的会话第一次打开时才读、订阅：子代理的不进会话表的顶层；全部会话那一页开的老会话进（`listed`）
     if (id) this.store.ensure(id, listed).catch((err) => this.composer.say(refusalText(err)));
+    else this.loadDefaultLevel().catch(() => {});
     this.chat.reset({ animate: other });
     // 换会话换一条小提示（蓝图「输入框」写字的地方）
     this.composer.newTip();
@@ -1070,6 +1078,7 @@ export class App {
 
   setDraft(patch) {
     this.draft = { ...this.draft, ...patch };
+    if ('cwd' in patch) this.loadDefaultLevel().catch(() => {});
     this.ctx.emit('draft.changed', { ...this.draft });
     this.schedule();
   }
@@ -1487,12 +1496,35 @@ export class App {
     this.render();
   }
 
+  /** 还没开的新会话当前显示的权限级别：人点过的优先，不然照配置 `permission.start_read_only`。 */
+  newSessionLevel() {
+    return this.pendingLevel ?? this.defaultLevel ?? statusFooter(null).left.level;
+  }
+
+  /** 问一次新会话默认权限级别（`permission.start_read_only`）：带当前工作区（项目配置也能收紧成只读）；无权传路径时退回不带路径。 */
+  async loadDefaultLevel() {
+    const seq = ++this.defaultLevelSeq;
+    const cwd = !this.current ? (this.draft.cwd ?? this.cwd) : this.cwd;
+    let got;
+    try {
+      got = await this.store.conn.request('config.get', cwd ? { keys: ['permission.start_read_only'], cwd } : { keys: ['permission.start_read_only'] });
+    } catch {
+      if (!cwd) return;
+      got = await this.store.conn.request('config.get', { keys: ['permission.start_read_only'] });
+    }
+    if (seq !== this.defaultLevelSeq) return;
+    const level = defaultLevelFromConfig(got);
+    if (!level || level === this.defaultLevel) return;
+    this.defaultLevel = level;
+    if (!this.current && !this.pendingLevel) this.schedule();
+  }
+
   /** 点权限级别：换到下一级。开着的会话发给核心，画等 `session.policy_changed`；还没开的新会话先记着（见开头）。 */
   async cycleLevel() {
     if (this.switching) return;
     const session = this.current;
     if (!session) {
-      this.pendingLevel = nextLevel(this.pendingLevel ?? statusFooter(null).left.level);
+      this.pendingLevel = nextLevel(this.newSessionLevel());
       this.render();
       return;
     }
@@ -1619,7 +1651,7 @@ export class App {
     // 思考强度：默认的不写（蓝图「换模型的菜单」第 1 条）
     const effort = this.effortLevel();
     f.left = { ...f.left, effort: effort === null ? null : effortLabel(effort) };
-    const level = this.current ? null : this.pendingLevel;
+    const level = this.current ? null : this.newSessionLevel();
     if (level) f.left = { ...f.left, level, label: levelLabel(level) };
     this.composer.drawFooter(f);
     // 预览工作区照正在看的会话；右侧边栏要了它的（仪表盘）照这一串最上面那个会话（2026-10-24 项目主人：展示文件卡跟着主会话，同另外三张卡）

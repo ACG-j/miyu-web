@@ -126,6 +126,22 @@ export function levelParams(level) {
   return level === 'read_only' ? { read_only: true } : { level: 'full', read_only: false };
 }
 
+/**
+ * 从核心读到的新会话默认权限级别（`permission.start_read_only`）：`config.get` 回应的
+ * `items["permission.start_read_only"].value`，`config.changed` 推送的
+ * `keys["permission.start_read_only"].effective`；为 `true` 时是 `read_only`，为 `false` 时是 `full`，
+ * 没有这一项的是 `null`。
+ * @param {any} got
+ * @returns {'read_only'|'full'|null}
+ */
+export function defaultLevelFromConfig(got) {
+  const item = got?.items?.['permission.start_read_only'];
+  if (item && typeof item.value === 'boolean') return item.value ? 'read_only' : 'full';
+  const key = got?.keys?.['permission.start_read_only'];
+  if (key && typeof key.effective === 'boolean') return key.effective ? 'read_only' : 'full';
+  return null;
+}
+
 /** 丢的先后：先花费（2026-10-26 项目主人：窄的时候金额先让出来），卡住的先丢「用了多少 / 线」，再累计，那几个字留到最后。 */
 const DROP = ['cost', 'nums', 'total', 'stuck'];
 
