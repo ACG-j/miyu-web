@@ -41,7 +41,7 @@ import { SessionsPage } from './sessions-page.js';
 import { listFiles } from '../core/files.js';
 import { footerOf, footerLabel, modelLogo, effortLevels, effortLabel, effortOf, effortChange, defaultModelChange } from '../model/model-menu.js';
 import { Crumbs, BackButton } from './crumbs.js';
-import { pathOf } from '../model/tree.js';
+import { pathOf, resolveParent } from '../model/tree.js';
 import { draftOf, colorOf } from '../model/project.js';
 import { emptySession } from '../core/store.js';
 import { upload } from '../lib/upload.js';
@@ -1233,12 +1233,18 @@ export class App {
     const want = new Set();
     for (const [id] of this.store.sessions) for (const c of this.kids(id)) if (c.running) want.add(c.session);
     for (const c of this.current ? this.kids(this.current) : []) want.add(c.session);
+    // 场所会话的子代理/支线刷新后只带着 `status.parent`、父会话不在会话表里也没读进来：沿路径往上读进来，左上角路径才拿得到父标题。
+    if (this.current) {
+      for (const id of pathOf(this.current, (x) => this.parentOf(x))) {
+        if (id !== this.current && !this.store.index.get(id)) want.add(id);
+      }
+    }
     for (const id of want) if (!this.store.sessions.has(id)) this.store.ensure(id).catch(() => {});
   }
 
-  /** 派这个会话的会话：照会话表里子会话的 `parent`；会话表里没有的是 `null`。 @param {string} id */
+  /** 派这个会话的会话：先照会话表的 `parent`，不在会话表里的场所子会话照 `status.parent` 与已读入父会话的任务表。 @param {string} id */
   parentOf(id) {
-    return this.store.index.get(id)?.parent ?? null;
+    return resolveParent(id, this.store.index, this.store.sessions, (pid) => this.kids(pid));
   }
 
   /**
@@ -1539,7 +1545,7 @@ export class App {
     // 回答里的本机地址、结果里的图照这个会话取（工作目录照 `session.created`）
     this.chat.setWhere(this.current, this.current ? this.workdir() : null, this.defaultWorkdirOf(this.current));
     // 子会话的父会话照会话表（按页读时 `session.created` 可能还在没读的页里）
-    const parent = this.current ? this.store.index.get(this.current)?.parent ?? null : null;
+    const parent = this.current ? this.parentOf(this.current) : null;
     const again = this.recapsAgain.get(this.current ?? '') ?? [];
     // 跟着最新看、手里的轮数多过上限：最老的一批放掉，往上翻时照分页读回来（内存审计 W-1：长会话一直开着，每一轮都留在页面里，
     // 400 轮约 650 MB、每轮出字越来越慢）。往上翻着看、正在读更早一页的不放

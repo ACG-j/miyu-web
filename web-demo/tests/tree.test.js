@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { treeRows, capTops, pathOf, crumbsOf } from '../src/model/tree.js';
+import { treeRows, capTops, pathOf, crumbsOf, resolveParent } from '../src/model/tree.js';
 
 const top = (id, extra = {}) => ({ session: id, title: id, running: false, unread: false, ...extra });
 const kid = (id, running = false, paused = false) => ({ session: id, title: `子 ${id}`, running, paused });
@@ -85,4 +85,30 @@ test('子代理的会话左上角：上面几层一颗颗小片，不含现在�
   assert.deepEqual(crumbsOf(['a', 'b', 'c', 'd'], 4), ['a', 'b', 'c']);
   assert.deepEqual(crumbsOf(['a', 'b', 'c', 'd', 'e'], 4), ['a', null, 'c', 'd']);
   assert.deepEqual(crumbsOf(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 4), ['a', null, 'e', 'f']);
+});
+
+test('父会话查找：不在会话表里的场所子代理/支线照 status.parent 与已读入父会话的 jobs 还原路径', () => {
+  const index = new Map([['local-kid', { parent: 'local-root' }]]);
+  const sessions = new Map([
+    // 场景 1：从 IM 卡片进入场所主会话，再点进子代理/支线（旧核心不带 status.parent，靠主会话 jobs 反查）
+    ['venue-main', { view: { status: { title: '测试群', jobs: [{ what: 'agent', session: 'venue-kid', title: '子任务' }] } } }],
+    ['venue-kid', { view: { status: {} } }],
+    // 场景 2：刷新页面直接落在场所子代理/支线上（新核心带 status.parent，此时父会话还没读进来）
+    ['venue-refreshed', { view: { status: { parent: 'venue-unloaded' } } }],
+    // 场景 3：孙代理（场所主会话 -> 子代理 -> 孙代理）
+    ['venue-grand', { view: { status: { parent: 'venue-kid' } } }],
+    // 自指忽略
+    ['self-loop', { view: { status: { parent: 'self-loop' } } }],
+  ]);
+  const kidsOf = (id) => (sessions.get(id)?.view?.status?.jobs ?? []).filter((j) => j.what === 'agent' && j.session);
+  const parentOf = (id) => resolveParent(id, index, sessions, kidsOf);
+
+  assert.equal(parentOf('local-kid'), 'local-root');
+  assert.equal(parentOf('venue-main'), null);
+  assert.equal(parentOf('venue-kid'), 'venue-main');
+  assert.equal(parentOf('venue-refreshed'), 'venue-unloaded');
+  assert.equal(parentOf('self-loop'), null);
+  assert.deepEqual(pathOf('venue-kid', parentOf), ['venue-main', 'venue-kid']);
+  assert.deepEqual(pathOf('venue-refreshed', parentOf), ['venue-unloaded', 'venue-refreshed']);
+  assert.deepEqual(pathOf('venue-grand', parentOf), ['venue-main', 'venue-kid', 'venue-grand']);
 });

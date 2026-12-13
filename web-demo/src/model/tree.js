@@ -97,6 +97,28 @@ export function pathOf(id, parentOf) {
 }
 
 /**
+ * 查找派这个会话的父会话编号：先查会话表（`index.get(id)?.parent`）；不在会话表里的场所子代理或并行支线
+ * （im 卡片跳转进入的会话及其子会话），再照它自己会话状态的 `status.parent`（刷新页面时父会话还没读进来也能认出），
+ * 最后兜底扫已读入会话的任务表（兼容还没带 `status.parent` 的旧核心）。找不到或自指返回 `null`。
+ * @param {string} id
+ * @param {{get(id: string): {parent?: string|null}|undefined}} index
+ * @param {Map<string, any>} sessions
+ * @param {(id: string) => {session: string}[]} kidsOf
+ * @returns {string|null}
+ */
+export function resolveParent(id, index, sessions, kidsOf) {
+  const listed = index.get(id)?.parent;
+  if (listed && listed !== id) return listed;
+  const fromStatus = sessions.get(id)?.view?.status?.parent;
+  if (typeof fromStatus === 'string' && fromStatus && fromStatus !== id) return fromStatus;
+  for (const [pid] of sessions) {
+    if (pid === id) continue;
+    if (kidsOf(pid).some((k) => k.session === id)) return pid;
+  }
+  return null;
+}
+
+/**
  * 子代理的会话左上角画哪几颗上面几层的小片（蓝图「对话区」的「子代理的会话顶上那条路径」；不含现在这一个，它是标题那一颗）：
  * 连现在这个超过 `keep` 层的，留主会话和最后 `keep - 2` 层，中间一颗 `null`（`…`）。
  * @template T @param {T[]} path 从主会话一层层到这一个（`pathOf`） @param {number} keep @returns {(T|null)[]}
