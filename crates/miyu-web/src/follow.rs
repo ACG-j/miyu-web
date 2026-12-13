@@ -42,11 +42,22 @@ async fn once(site: &Arc<Site>) -> Result<(), String> {
         next: 0,
     };
     let head = json!({"kind": "miyu-web", "version": env!("CARGO_PKG_VERSION")});
-    link.call(
-        "hello",
-        json!({"protocol": [1, 1], "token": token, "head": head}),
-    )
-    .await?;
+    let hello = link
+        .call(
+            "hello",
+            json!({"protocol": [1, 1], "token": token, "head": head}),
+        )
+        .await?;
+    if let Some((running, required, message)) =
+        crate::compat::core_too_old_message(&hello, &miyu_client::open::locale())
+    {
+        tracing::warn!(
+            target: TARGET,
+            running = running.as_str(),
+            required = required.as_str(),
+            "{message}"
+        );
+    }
     loop {
         link.call("subscribe", json!({"stream": "config"})).await?;
         loop {
