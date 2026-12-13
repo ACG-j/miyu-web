@@ -1242,9 +1242,9 @@ export class App {
     for (const id of want) if (!this.store.sessions.has(id)) this.store.ensure(id).catch(() => {});
   }
 
-  /** 派这个会话的会话：先照会话表的 `parent`，不在会话表里的场所子会话照 `status.parent` 与已读入父会话的任务表。 @param {string} id */
+  /** 派这个会话的会话：先照会话表的 `parent`，不在会话表里的场所子会话照 `status.parent` 与反向父会话索引（O(1)）。 @param {string} id */
   parentOf(id) {
-    return resolveParent(id, this.store.index, this.store.sessions, (pid) => this.kids(pid));
+    return resolveParent(id, this.store.index, this.store.sessions, this.store.childParents);
   }
 
   /**

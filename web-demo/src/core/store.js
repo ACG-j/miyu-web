@@ -13,6 +13,7 @@ import { ViewLog, VIEW_PUSHES } from './view.js';
 import { spokenAt, spokenOf } from '../model/session.js';
 import { autoplays } from '../model/voice.js';
 import { listedBy } from '../model/listed.js';
+import { syncParentIndex } from '../model/tree.js';
 
 /**
  * @typedef {{id: string, view: ViewLog, limits: any, todos: {content: string, status: string}[],
@@ -48,6 +49,10 @@ export class Store {
     this.conn = conn;
     /** @type {Map<string, Session>} */
     this.sessions = new Map();
+    /** 已读入会话任务表的反向父会话索引（`childSessionId -> parentSessionId`），供 O(1) 查场所子会话的父会话 @type {Map<string, string>} */
+    this.childParents = new Map();
+    /** 每个已读入父会话当前登记在 `childParents` 里的子会话集合 @type {Map<string, Set<string>>} */
+    this.indexedKids = new Map();
     /** @type {Map<string, Promise<boolean>>} 正在读更早一页的（`older`）：同一个会话一次只读一页 */
     this.olderRuns = new Map();
     /** 会话表：全部会话，照核心推的跟着变 */
@@ -114,10 +119,15 @@ export class Store {
     this.load(id).then(() => this.changed(), (err) => {
       console.error(`会话 ${id} 读不了：${err.message}`);
       this.sessions.delete(id);
+      this.syncKids(id, null);
       this.changed();
     });
   }
 
+  /** 更新或清理 `id` 在 `childParents` 里的子会话反向索引。 @param {string} id @param {any[]|null|undefined} jobs */
+  syncKids(id, jobs) {
+    syncParentIndex(id, jobs, this.childParents, this.indexedKids);
+  }
   /** 有变化就告诉界面。 */
   on(fn) { this.listeners.add(fn); }
 
@@ -204,6 +214,7 @@ export class Store {
     // 订阅的最新一页碰到坏行的也带 `broken`（核心 YC-6）：同 `session_read_only`，只读地看
     s.broken = r?.broken ? { segment: typeof r.broken.segment === 'string' ? r.broken.segment : null, line: typeof r.broken.line === 'number' ? r.broken.line : null, message: '' } : null;
     s.view.reset(r);
+    this.syncKids(s.id, s.view.status?.jobs);
     s.first = s.view.first;
     s.more = s.view.more;
     s.limits = r.limits ?? s.limits ?? {};
@@ -253,6 +264,7 @@ export class Store {
   drop(id) {
     clearTimeout(this.sessions.get(id)?.retry);
     this.sessions.delete(id);
+    this.syncKids(id, null);
     this.extra.delete(id);
     this.unread.delete(id);
     this.changed();
@@ -359,6 +371,7 @@ export class Store {
     if (fresh && autoplays(p.entry, { mine: (id) => !!this.conn.mine?.(id), viewing: s.id === this.viewing })) this.voiced(s.id, p.entry);
     if (method !== 'view.status') return;
     const status = log.status ?? {};
+    this.syncKids(s.id, status.jobs);
     // 待办：全做完了、清空了待办那一块当场收（2026-10-17 项目主人在终端定的），清空前那一份（`todos_done`）不用
     s.todos = status.todos ?? [];
     if (status.model) s.model = status.model;
@@ -413,6 +426,7 @@ export class Store {
     s.unavailable = null;
     s.broken = { segment: typeof at.segment === 'string' ? at.segment : null, line: typeof at.line === 'number' ? at.line : null, message: err?.message ?? '' };
     s.view.reset(page);
+    this.syncKids(s.id, s.view.status?.jobs);
     s.first = s.view.first;
     s.more = s.view.more;
   }
