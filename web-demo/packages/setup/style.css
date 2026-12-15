@@ -66,7 +66,7 @@
 .setup-card.is-clickable { display: flex; align-items: center; gap: calc(12px * var(--space)); min-height: 68px; padding: calc(14px * var(--space)); }
 .setup-card-text { flex: 1; min-width: 0; }
 .setup-card .setup-card-text h4 { margin: 0; }
-.setup-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .setup-card .setup-card-text p { margin: calc(2px * var(--space)) 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(12.5px * var(--text-scale)); }
 /* 人格的头像、预设的图标：核心还没有，先画名字的第一个字；人格是圆的，预设是圆角方块 */
 .setup-face { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-round); background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); color: var(--accent); font-size: calc(16px * var(--text-scale)); font-weight: 600; }
@@ -206,7 +206,8 @@
   transition: background-color var(--motion-collapse) ease, box-shadow var(--motion-collapse) ease, border-radius var(--motion-collapse) ease;
 }
 .setup-card h4 { display: flex; align-items: center; gap: calc(8px * var(--space)); margin: 0 0 calc(4px * var(--space)); color: var(--text); font-size: calc(14px * var(--text-scale)); }
-.setup-card h4 .setup-tag { font-weight: 400; }
+/* 名字后面的「默认」不缩、不折行：名字长了挤名字（它截尾加省略号），不把「默认」挤成竖着的两个字（2026-12-15 主人报） */
+.setup-card h4 .setup-tag { flex: none; font-weight: 400; white-space: nowrap; }
 .setup-card h4 code { color: var(--text-faint); font: calc(12px * var(--text-scale)) var(--font-mono); font-weight: 400; }
 .setup-card p { margin: 0 0 calc(8px * var(--space)); color: var(--text-soft); font-size: calc(13px * var(--text-scale)); }
 .setup-card > p:last-child, .setup-card > h4:last-child { margin-bottom: 0; }
