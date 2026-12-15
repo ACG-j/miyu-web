@@ -1,0 +1,24 @@
+{
+  "id": "pulse-star",
+  "version": "0.1.0",
+  "name": {
+    "zh": "运行状态行的星芒",
+    "en": "Status line star",
+    "ja": "実行状態行の星"
+  },
+  "summary": {
+    "zh": "回答时输入框上面那一行最左边一颗轻轻伸缩、慢慢转的小星",
+    "en": "A small star that gently pulses and turns at the start of the status line while replying",
+    "ja": "回答中、入力欄の上の行の左端で小さな星がゆっくり脈打ち回る"
+  },
+  "kind": "optional",
+  "description": {
+    "zh": "挂进运行状态行（软件包 pulse）左边的挂载位 pulse.mark：一颗小八角星，十字和斜着的四片交替轻轻伸缩，整朵慢慢转；花瓣用主题的强调色，花心发金。停用了那一格就空着；别的包往 pulse.mark 挂一个就换掉它。等你回答时停在原样，系统要求少动效时不动。"
+  },
+  "inject": [
+    "slots"
+  ],
+  "styles": [
+    "style.css"
+  ]
+}

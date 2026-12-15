@@ -36,3 +36,9 @@
 .dock-pulse:not(.is-on) .pulse-shine { animation-play-state: paused; }
 /* 在等你确认、回答：静止的字，不扫流光（蓝图「运行状态行」） */
 .pulse-shine.is-waiting { animation: none; background: none; color: var(--text-soft); -webkit-text-fill-color: currentColor; }
+
+/* ── 左边的小动效（挂载位 pulse.mark，出厂是 pulse-star 的星芒）：一格 1.25em 宽、和字竖着居中；收着的、等你回答时停在原样 ── */
+.pulse-mark { position: relative; flex: none; align-self: center; width: 1.25em; height: 1em; margin-right: 0.45em; color: var(--accent); }
+.pulse-mark[hidden] { display: none; }
+.dock-pulse:not(.is-on) .pulse-mark *, .pulse-mark.is-still * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .pulse-mark * { animation: none !important; } }

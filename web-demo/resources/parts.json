@@ -1164,6 +1164,12 @@
       ".dock-pulse"
     ]
   },
+  "pulse.mark": {
+    "zh": "运行状态行左边的小动效（挂载位 pulse.mark，出厂是 pulse-star 的星芒）",
+    "select": [
+      ".pulse-mark", ".ps-petal", ".ps-b", ".ps-core"
+    ]
+  },
   "pulse.queued": {
     "zh": "排着的话",
     "select": [

@@ -45,6 +45,8 @@ export class PulseLine {
     this.ghost = h('span.pulse-ghost');
     this.shine = h('span.pulse-shine');
     this.clock = h('span.pulse-clock');
+    // 左边的小动效：挂载位 `pulse.mark` 里挂的那一件（出厂是软件包 pulse-star 的星芒），没人挂就空着、不占地方（`setMark`）
+    this.mark = h('span.pulse-mark', { hidden: true, 'aria-hidden': 'true' });
     this.retry = h('span.pulse-retry');
     /** 排着的话：一条一行，列在运行状态行下面 */
     this.queue = h('div.pulse-queue');
@@ -55,9 +57,24 @@ export class PulseLine {
     },
     h('div.unfold-inner', h('div.pulse-body',
       h('div.pulse-row',
-        this.shine, this.retry),
+        this.mark, this.shine, this.retry),
       this.queue)));
     unfold(this.el, false);
+  }
+
+  /**
+   * 换左边的小动效（挂载位 `pulse.mark` 变了时调）：挂了的画它交的节点，没人挂的空着、不占地方。
+   * @param {{render: () => Node}|null} entry
+   */
+  setMark(entry) {
+    let node = null;
+    try {
+      node = entry ? entry.render() : null;
+    } catch (err) {
+      console.error('运行状态行左边的小动效画不出来', err);
+    }
+    this.mark.replaceChildren(...(node ? [node] : []));
+    this.mark.hidden = !node;
   }
 
   /** 这一刻的状态；没在回答是 `null`：收起、停表。在回答时每隔一会儿自己重画（点、用时、到点换词）。 */
@@ -78,6 +95,8 @@ export class PulseLine {
     const now = Date.now();
     // 扣掉等你的那几段以后跑了多久：用时、换词都照它（2026-11-12 项目主人：抽屉出来时计时要停）
     const ran = s.elapsed(now);
+    // 等你确认、回答时左边的小动效停在原样（挂进来的包照 `.pulse-mark.is-still` 停）
+    this.mark.classList.toggle('is-still', s.waiting != null);
     // 在等你确认、回答：一行静止的字（蓝图「运行状态行」），了结了照常走、流光从头扫
     if (s.waiting != null) {
       if (this.drawn !== -1) {

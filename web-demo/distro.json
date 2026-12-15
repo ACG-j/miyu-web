@@ -25,6 +25,7 @@
     { "id": "knowledge" },
     { "id": "schedules" },
     { "id": "pulse" },
+    { "id": "pulse-star" },
     { "id": "attachments" },
     { "id": "voice" },
     { "id": "jobs" },

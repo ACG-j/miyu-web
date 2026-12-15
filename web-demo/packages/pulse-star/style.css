@@ -1,0 +1,9 @@
+/* 运行状态行的星芒（软件包 pulse-star）：十字四片 1.6 秒一轮轻轻伸缩（0.62↔0.9），斜着四片错开半拍，整朵 6 秒转一圈；只动 transform。
+   花瓣强调色、花心发金。停在原样、少动效由 pulse 的 .pulse-mark 管 */
+.ps-star { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ps-star .ps-spin { transform-box: view-box; transform-origin: 12px 9px; animation: ps-turn 6s linear infinite; }
+.ps-star .ps-petal { stroke: var(--accent); stroke-width: 2.1; stroke-linecap: round; transform-box: view-box; transform-origin: 12px 9px; animation: ps-pulse 1.6s ease-in-out infinite; }
+.ps-star .ps-b { opacity: 0.75; animation-delay: -0.8s; }
+.ps-star .ps-core { fill: var(--gold); }
+@keyframes ps-turn { to { transform: rotate(360deg); } }
+@keyframes ps-pulse { 0%, 100% { transform: scale(0.62); } 50% { transform: scale(0.9); } }
