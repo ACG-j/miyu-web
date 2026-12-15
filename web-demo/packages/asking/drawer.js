@@ -196,7 +196,7 @@ export class Drawer {
       hasReview(d) ? this.tabs() : null,
       scroll,
       this.foot = h('div.asking-foot', this.keysEl = h('span.asking-keys'),
-        h('span.asking-foot-right', h('button.asking-cancel', { type: 'button', onclick: () => this.cancel() }, t('cancel')), review ? null : this.editing === 'other' || this.editing === 'note' ? this.saveButton() : this.nextButton())));
+        h('span.asking-foot-right', h('button.asking-cancel', { type: 'button', onclick: () => this.cancel() }, t('cancel')), review ? this.submitButton() : this.editing === 'other' || this.editing === 'note' ? this.saveButton() : this.nextButton())));
     this.drawKeys();
     // 确认的倒计时（核心 CD-1）：一秒走一格；没带 `expires_at` 的不走
     this.tick();
@@ -349,7 +349,7 @@ export class Drawer {
     return h('button.asking-notes-add', { type: 'button', onclick: () => this.step({ d, done: null, edit: 'note' }) }, t('notes_add'));
   }
 
-  /** 「确认」页：一道一行 `短名：回答`，没答的红色「未回答」；下面「提交」。 */
+  /** 「确认」页：一道一行 `短名：回答`，没答的红色「未回答」；「提交」在最下面一行「取消」右边（`submitButton`）。 */
   reviewPage() {
     const d = /** @type {import('./model.js').Drawer} */ (this.d);
     return [
@@ -357,8 +357,16 @@ export class Drawer {
         const got = answerOf(d, i);
         return h('div.asking-review-row', h('strong', `${q.header || q.question}：`), got ? h('span', got) : h('span.is-missing', this.text('unanswered')));
       })),
-      h('button.asking-submit', { type: 'button', onclick: () => this.step(press(d, 'enter')) }, this.text('submit')),
     ];
+  }
+
+  /**
+   * 「确认」页「取消」右边的「提交」：等于在这一页按 `Enter` 交整份。和前面几道的「下一题」一样大、一个位置（2026-12-15 主人：原来是
+   * 正文里单独一个大按钮，「应该放在右下角，取消的右边，而且太大了」）。
+   */
+  submitButton() {
+    const d = /** @type {import('./model.js').Drawer} */ (this.d);
+    return h('button.asking-next', { type: 'button', onclick: () => this.step(press(d, 'enter')) }, this.text('submit'));
   }
 
   /** 悬停选中、点一下等于 `Enter`（指针真的动了才换，滚动带过来的不算）。 */

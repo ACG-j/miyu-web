@@ -32,7 +32,6 @@
     "select": [
       ".set-btn.is-primary",
       ".setup-menu-btn.is-primary",
-      ".asking-submit",
       ".asking-next",
       ".wg-primary",
       ".si-btn",

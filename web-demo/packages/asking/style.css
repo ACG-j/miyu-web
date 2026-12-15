@@ -90,9 +90,6 @@
 .asking-review-row strong { font-weight: 600; }
 .asking-review-row span { color: var(--text-soft); }
 .asking-review-row .is-missing, .asking-report .is-missing { color: var(--danger); }
-.asking-submit {
-  padding: calc(6px * var(--space)) calc(16px * var(--space)); border: var(--btn-primary-border, 0); border-radius: var(--btn-primary-radius, var(--r-10)); background: var(--btn-primary-bg, var(--accent)); color: var(--btn-primary-fg, var(--on-primary)); font: inherit; font-size: calc(13px * var(--text-scale)); cursor: pointer;
-}
 
 /* 最下面一行：按键提示、取消 */
 .asking-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(12px * var(--space)); margin-top: calc(8px * var(--space)); }
