@@ -21,8 +21,10 @@
 .stage.is-empty .stage-home:not(:empty) { display: block; }
 /* 正文滚到输入框上沿时淡出去，不是一刀切断（2026-09-30 改） */
 .chat-scroll {
-  /* 滚到哪由 follow.js 管：关掉浏览器自己的滚动锚定，不然上面的内容一变高矮它自己挪 scrollTop，被当成人滚的 */
-  flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none;
+  /* 滚到哪由 follow.js 管：关掉浏览器自己的滚动锚定，不然上面的内容一变高矮它自己挪 scrollTop，被当成人滚的。
+     横向 clip：只写 overflow-y 时横向按规则算成 auto，时间线里一行宽了整片正文能横着滚走、每行左边缺一截（issue #104，
+     手机上量到滚了 80px）；clip 程序也滚不动（hidden 还能写 scrollLeft），收起那一行、工具名另外自己截尾，不靠它裁 */
+  flex: 1; min-height: 0; overflow-x: clip; overflow-y: auto; overflow-anchor: none;
 }
 /* 淡出：贴着滚动区底边的一条，从透明渐变到底色（2026-10-01 改：原来用 mask-image 罩着整个滚动区，每滚一下整片正文都要
    重画，滚动掉帧；这样看着一样，滚动时不用重画正文，蓝图「性能」） */

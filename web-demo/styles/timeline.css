@@ -23,8 +23,9 @@
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; pointer-events: none;
 }
 .tl-summary > * { pointer-events: auto; }
+/* 宽了截尾加省略号，不把时间线撑宽（issue #104：窄屏上撑出横向滚动） */
 .tl-summary-text {
-  font-variant-numeric: tabular-nums; white-space: pre; transition: color calc(0.15s * var(--motion-scale)) ease; animation: tl-fadein calc(0.45s * var(--motion-scale)) var(--tl-ease) both;
+  min-width: 0; overflow: hidden; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: pre; transition: color calc(0.15s * var(--motion-scale)) ease; animation: tl-fadein calc(0.45s * var(--motion-scale)) var(--tl-ease) both;
 }
 .tl-summary:hover .tl-summary-text, .tl-summary:hover > .tl-chevron { color: var(--tl-hi); }
 .tl-summary > .tl-chevron { margin-left: calc(6px * var(--space)); color: inherit; }
@@ -57,9 +58,13 @@
 }
 .tl-node { display: grid; flex: 0 0 var(--tl-col); width: var(--tl-col); height: var(--tl-col); place-items: center; color: var(--tl-soft); transition: color calc(0.15s * var(--motion-scale)) ease; }
 .tl-node .icon { width: calc(13px * var(--space)); height: calc(13px * var(--space)); }
-.tl-name { flex: 0 0 auto; color: var(--text); white-space: nowrap; }
-/* 执行命令的名字那一格写的是她起的短标题（2026-11-12）：长了同对象那样截掉加省略号 */
-.tl-name.is-titled { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 名字照旧不缩，放不下先挤后面的对象；只是最宽到这一行减去节点那一格，再长截掉加省略号（issue #104：工具名长的，窄屏上把时间线撑宽；
+   窄屏另见末尾） */
+.tl-name {
+  flex: 0 0 auto; max-width: calc(100% - var(--tl-col) - var(--tl-gap)); overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap;
+}
+/* 执行命令的名字那一格写的是她起的短标题（2026-11-12）：长了同对象那样一起挤 */
+.tl-name.is-titled { flex: 0 1 auto; min-width: 0; }
 /* 用时一直在跳：重画关在这一格里（paint），不用 layout——加了 layout 的盒子没有文字的基线，和名字按基线对齐时拿底边去对，
    字上下错开约 2px（2026-12-06 主人：「准备写入 · 10.6 s」文字上下错位） */
 .tl-time, .tl-count { contain: paint style; flex: none; color: var(--tl-soft); font: 400 calc(10.5px * var(--text-scale)) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -278,6 +283,8 @@
 
 @media (max-width: 836px) {
   .tl-subject { max-width: 40vw; }
+  /* 窄屏上名字也跟着挤：只靠最宽那一条，后面的用时还会把这一行撑出去几像素（issue #104） */
+  .tl-name { flex-shrink: 1; min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
