@@ -13,6 +13,12 @@ import { providerRows, mineRows, usableIds, testParams, setupChanges, noPools, m
 
 /** 模型最多列几个（再多的搜） */
 const MAX_MODELS = 200;
+/**
+ * 选一家那一屏读的几样最多等多久（毫秒，miyu-agent/miyu#115：原来请求一直不回就一直写「正在加载…」，没有出错、没有「重试」）。核心那边
+ * 手里一份目录都没有时最多等后台取 20 秒（核心 `FIRST_CATALOG_WAIT`），再读目录、探本机的服务（每个 0.3 秒）；照它加一倍多的余量。
+ * 过了时限的：供应商目录照「加载失败 + 重试」，探本机、模型、配置清单照没有的画。
+ */
+export const LOAD_LIMIT_MS = 45_000;
 /** 搜索整份目录：停下多久再搜（毫秒）、最多几家 */
 const SEARCH_WAIT = 200;
 const SEARCH_LIMIT = 50;
@@ -33,6 +39,17 @@ const SEARCH_LIMIT = 50;
  *   宿主：画一屏（`dir` 是往前还是往回）、主按钮能不能点变了、接好了；下拉菜单开在哪一层上；照原来那张表手动填（设置页有）；
  *   吉祥物（有的话）
  */
+
+/**
+ * 等一个请求最多 `ms` 毫秒：过了还没回的当拒了（原因是 `why()` 那一句），晚到的回应不要了。
+ * @template T @param {Promise<T>} p @param {number} ms @param {() => string} why @returns {Promise<T>}
+ */
+function within(p, ms, why) {
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(why())), ms); });
+  return /** @type {Promise<T>} */ (Promise.race([p, late]).finally(() => clearTimeout(timer)));
+}
 
 /** 不换模型直接过：主对话现在用的那一个（`<编号>/<模型>`）。 @param {string} chat @returns {Done} */
 const keptChat = (chat) => {
@@ -77,12 +94,14 @@ export class ProviderFlow {
 
   async load() {
     const core = this.ctx.core;
+    // 每一样都有时限（`LOAD_LIMIT_MS`）：过了的当拒了，供应商目录拒了的照「加载失败 + 重试」，别的照没有的画
+    const ask = (/** @type {string} */ method, /** @type {any} */ params) => within(core.request(method, params), LOAD_LIMIT_MS, () => this.t('onboard.load_timeout', { seconds: LOAD_LIMIT_MS / 1000 }));
     const quiet = (/** @type {Promise<any>} */ p) => p.catch(() => null);
     try {
       const [featured, detect, models, schema] = await Promise.all([
-        core.request('provider.catalog', { featured: true }),
+        ask('provider.catalog', { featured: true }),
         // 探本机的环境变量、端口：成员调不了（核心 Y-2下下中中），不问
-        quiet(core.request('provider.detect', {})), quiet(core.request('model.list', {})), quiet(core.request('config.schema', {})),
+        quiet(ask('provider.detect', {})), quiet(ask('model.list', {})), quiet(ask('config.schema', {})),
       ]);
       this.featured = featured?.providers ?? [];
       this.detect = detect;
