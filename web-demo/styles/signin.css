@@ -2,7 +2,7 @@
    signin-pixel.css、开了像素风皮肤才用）：起页面时握手要凭据，这时主题、引导还没加载，颜色先照默认主题的浅色、深色写回退，主题挂上以后照主题的。
    纸底一层淡点阵，正中一张卡片（1px 的边、直角、没有影），卡片上沿左边小的剪影标志；标题 900 粗，格子、按钮同引导的黑白那一套。 */
 
-:root:not([data-skin="skin-pixel"]) .si {
+:root:not([data-skin="pixel"]) .si {
   --si-paper: var(--surface, #faf9f7); --si-card: var(--surface-1, #ffffff); --si-ink: var(--text, #1d1c1a); --si-soft: var(--text-soft, #625d56);
   --si-faint: var(--text-faint, #9c968d); --si-line: var(--line, #e2ddd5); --si-danger: var(--danger, #c2413b);
   position: fixed; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: calc(56px * var(--space)) 16px;
@@ -12,75 +12,75 @@
   background-size: 16px 16px;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-skin="skin-pixel"]) .si { --si-paper: var(--surface, #1a1b26); --si-card: var(--surface-1, #24283b); --si-ink: var(--text, #c0caf5); --si-soft: var(--text-soft, #9aa3c7); --si-faint: var(--text-faint, #6b7394); --si-line: var(--line, #2e3348); --si-danger: var(--danger, #f7768e); }
+  :root:not([data-skin="pixel"]) .si { --si-paper: var(--surface, #1a1b26); --si-card: var(--surface-1, #24283b); --si-ink: var(--text, #c0caf5); --si-soft: var(--text-soft, #9aa3c7); --si-faint: var(--text-faint, #6b7394); --si-line: var(--line, #2e3348); --si-danger: var(--danger, #f7768e); }
 }
 /* 右上角的明暗按钮点过的：照点的那一种，盖过系统的（主题还没起来时） */
-:root:not([data-skin="skin-pixel"])[data-si-scheme="dark"] .si { color-scheme: dark; --si-paper: var(--surface, #1a1b26); --si-card: var(--surface-1, #24283b); --si-ink: var(--text, #c0caf5); --si-soft: var(--text-soft, #9aa3c7); --si-faint: var(--text-faint, #6b7394); --si-line: var(--line, #2e3348); --si-danger: var(--danger, #f7768e); }
-:root:not([data-skin="skin-pixel"])[data-si-scheme="light"] .si { color-scheme: light; --si-paper: var(--surface, #faf9f7); --si-card: var(--surface-1, #ffffff); --si-ink: var(--text, #1d1c1a); --si-soft: var(--text-soft, #625d56); --si-faint: var(--text-faint, #9c968d); --si-line: var(--line, #e2ddd5); --si-danger: var(--danger, #c2413b); }
+:root:not([data-skin="pixel"])[data-si-scheme="dark"] .si { color-scheme: dark; --si-paper: var(--surface, #1a1b26); --si-card: var(--surface-1, #24283b); --si-ink: var(--text, #c0caf5); --si-soft: var(--text-soft, #9aa3c7); --si-faint: var(--text-faint, #6b7394); --si-line: var(--line, #2e3348); --si-danger: var(--danger, #f7768e); }
+:root:not([data-skin="pixel"])[data-si-scheme="light"] .si { color-scheme: light; --si-paper: var(--surface, #faf9f7); --si-card: var(--surface-1, #ffffff); --si-ink: var(--text, #1d1c1a); --si-soft: var(--text-soft, #625d56); --si-faint: var(--text-faint, #9c968d); --si-line: var(--line, #e2ddd5); --si-danger: var(--danger, #c2413b); }
 
-:root:not([data-skin="skin-pixel"]) .si-col { position: relative; box-sizing: border-box; width: min(440px, 100%); padding: calc(30px * var(--space)) calc(28px * var(--space)) calc(24px * var(--space)); border: 1px solid var(--si-line); background: var(--si-card); animation: fade-in var(--motion-in) var(--ease-out) both; }
+:root:not([data-skin="pixel"]) .si-col { position: relative; box-sizing: border-box; width: min(440px, 100%); padding: calc(30px * var(--space)) calc(28px * var(--space)) calc(24px * var(--space)); border: 1px solid var(--si-line); background: var(--si-card); animation: fade-in var(--motion-in) var(--ease-out) both; }
 /* 卡片上沿左边的剪影标志；像素那一套的吉祥物图不露 */
-:root:not([data-skin="skin-pixel"]) .si-mascot { display: none; }
-:root:not([data-skin="skin-pixel"]) .si-mark { display: block; width: 30px; height: 30px; margin-bottom: calc(18px * var(--space)); background: var(--si-ink); -webkit-mask: url("../resources/assets/mark.svg") center / contain no-repeat; mask: url("../resources/assets/mark.svg") center / contain no-repeat; }
+:root:not([data-skin="pixel"]) .si-mascot { display: none; }
+:root:not([data-skin="pixel"]) .si-mark { display: block; width: 30px; height: 30px; margin-bottom: calc(18px * var(--space)); background: var(--si-ink); -webkit-mask: url("../resources/assets/mark.svg") center / contain no-repeat; mask: url("../resources/assets/mark.svg") center / contain no-repeat; }
 /* 暗色照原图在暗底上的样子：画女孩那一块（mark-figure.svg），圆盘就是底色（同第一次引导；2026-10-30 项目主人）。明暗照字色的那一套认：主题写了的照主题（根上 data-scheme），
    没有的照右上角点过的、再照系统 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-skin="skin-pixel"]):not([data-scheme="light"]):not([data-si-scheme="light"]) .si-mark { -webkit-mask-image: url("../resources/assets/mark-figure.svg"); mask-image: url("../resources/assets/mark-figure.svg"); }
+  :root:not([data-skin="pixel"]):not([data-scheme="light"]):not([data-si-scheme="light"]) .si-mark { -webkit-mask-image: url("../resources/assets/mark-figure.svg"); mask-image: url("../resources/assets/mark-figure.svg"); }
 }
-:root:not([data-skin="skin-pixel"])[data-si-scheme="dark"]:not([data-scheme="light"]) .si-mark, :root:not([data-skin="skin-pixel"])[data-scheme="dark"] .si-mark {
+:root:not([data-skin="pixel"])[data-si-scheme="dark"]:not([data-scheme="light"]) .si-mark, :root:not([data-skin="pixel"])[data-scheme="dark"] .si-mark {
   -webkit-mask-image: url("../resources/assets/mark-figure.svg"); mask-image: url("../resources/assets/mark-figure.svg");
 }
-:root:not([data-skin="skin-pixel"]) .si-head { display: grid; gap: calc(8px * var(--space)); margin-bottom: calc(14px * var(--space)); }
-:root:not([data-skin="skin-pixel"]) .si-steps { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-:root:not([data-skin="skin-pixel"]) .si-steps li { flex: 1; height: 2px; background: var(--si-line); }
-:root:not([data-skin="skin-pixel"]) .si-steps li.is-now { background: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-where { margin: 0; color: var(--si-soft); font: calc(11px * var(--text-scale))/1 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.06em; }
-:root:not([data-skin="skin-pixel"]) .si-title { margin: 0; color: var(--si-ink); font: 900 calc(28px * var(--text-scale))/1.25 var(--font-ui); letter-spacing: 0.01em; }
-:root:not([data-skin="skin-pixel"]) .si-sub { margin: calc(8px * var(--space)) 0 0; color: var(--si-soft); font-size: calc(15px * var(--text-scale)); line-height: 1.6; }
-:root:not([data-skin="skin-pixel"]) .si-body { display: grid; gap: calc(10px * var(--space)); margin-top: calc(20px * var(--space)); }
-:root:not([data-skin="skin-pixel"]) .si-field { display: block; }
-:root:not([data-skin="skin-pixel"]) .si-field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:root:not([data-skin="skin-pixel"]) .si-input {
+:root:not([data-skin="pixel"]) .si-head { display: grid; gap: calc(8px * var(--space)); margin-bottom: calc(14px * var(--space)); }
+:root:not([data-skin="pixel"]) .si-steps { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+:root:not([data-skin="pixel"]) .si-steps li { flex: 1; height: 2px; background: var(--si-line); }
+:root:not([data-skin="pixel"]) .si-steps li.is-now { background: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-where { margin: 0; color: var(--si-soft); font: calc(11px * var(--text-scale))/1 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.06em; }
+:root:not([data-skin="pixel"]) .si-title { margin: 0; color: var(--si-ink); font: 900 calc(28px * var(--text-scale))/1.25 var(--font-ui); letter-spacing: 0.01em; }
+:root:not([data-skin="pixel"]) .si-sub { margin: calc(8px * var(--space)) 0 0; color: var(--si-soft); font-size: calc(15px * var(--text-scale)); line-height: 1.6; }
+:root:not([data-skin="pixel"]) .si-body { display: grid; gap: calc(10px * var(--space)); margin-top: calc(20px * var(--space)); }
+:root:not([data-skin="pixel"]) .si-field { display: block; }
+:root:not([data-skin="pixel"]) .si-field-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root:not([data-skin="pixel"]) .si-input {
   box-sizing: border-box; width: 100%; height: 44px; padding: 0 calc(12px * var(--space)); border: 1px solid var(--si-line); border-radius: 0; outline: 0;
   background: var(--si-card); color: var(--si-ink); font: calc(15px * var(--text-scale)) var(--font-ui);
   transition: border-color calc(0.15s * var(--motion-scale)) ease;
 }
-:root:not([data-skin="skin-pixel"]) .si-input::placeholder { color: var(--si-faint); }
-:root:not([data-skin="skin-pixel"]) .si-input:focus { border-color: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-error { margin: calc(12px * var(--space)) 0 0; color: var(--si-danger); font-size: calc(14px * var(--text-scale)); white-space: pre-wrap; }
-:root:not([data-skin="skin-pixel"]) .si-error[hidden] { display: none; }
-:root:not([data-skin="skin-pixel"]) .si-foot { display: grid; justify-items: stretch; gap: calc(14px * var(--space)); margin-top: calc(18px * var(--space)); }
-:root:not([data-skin="skin-pixel"]) .si-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--si-soft); font: calc(12.5px * var(--text-scale)) var(--font-mono, ui-monospace, monospace); cursor: pointer; }
-:root:not([data-skin="skin-pixel"]) .si-link:hover { color: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-note { margin: calc(16px * var(--space)) 0 0; color: var(--si-soft); font: calc(12px * var(--text-scale))/1.6 var(--font-mono, ui-monospace, monospace); }
+:root:not([data-skin="pixel"]) .si-input::placeholder { color: var(--si-faint); }
+:root:not([data-skin="pixel"]) .si-input:focus { border-color: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-error { margin: calc(12px * var(--space)) 0 0; color: var(--si-danger); font-size: calc(14px * var(--text-scale)); white-space: pre-wrap; }
+:root:not([data-skin="pixel"]) .si-error[hidden] { display: none; }
+:root:not([data-skin="pixel"]) .si-foot { display: grid; justify-items: stretch; gap: calc(14px * var(--space)); margin-top: calc(18px * var(--space)); }
+:root:not([data-skin="pixel"]) .si-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--si-soft); font: calc(12.5px * var(--text-scale)) var(--font-mono, ui-monospace, monospace); cursor: pointer; }
+:root:not([data-skin="pixel"]) .si-link:hover { color: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-note { margin: calc(16px * var(--space)) 0 0; color: var(--si-soft); font: calc(12px * var(--text-scale))/1.6 var(--font-mono, ui-monospace, monospace); }
 /* 主按钮：墨底纸字，悬停反过来；灰着的是虚线框 */
-:root:not([data-skin="skin-pixel"]) .si-btn {
+:root:not([data-skin="pixel"]) .si-btn {
   height: 44px; padding: 0 calc(20px * var(--space)); border: 1px solid var(--si-ink); border-radius: 0; background: var(--si-ink); color: var(--si-card);
   font: 600 calc(15px * var(--text-scale)) var(--font-ui); cursor: pointer; transition: background-color calc(0.15s * var(--motion-scale)) ease, color calc(0.15s * var(--motion-scale)) ease;
 }
-:root:not([data-skin="skin-pixel"]) .si-btn:hover:not(:disabled) { background: transparent; color: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-btn:focus-visible { outline: 2px solid var(--si-ink); outline-offset: 3px; }
-:root:not([data-skin="skin-pixel"]) .si-btn:disabled { border-style: dashed; border-color: var(--si-faint); background: transparent; color: var(--si-faint); cursor: default; }
+:root:not([data-skin="pixel"]) .si-btn:hover:not(:disabled) { background: transparent; color: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-btn:focus-visible { outline: 2px solid var(--si-ink); outline-offset: 3px; }
+:root:not([data-skin="pixel"]) .si-btn:disabled { border-style: dashed; border-color: var(--si-faint); background: transparent; color: var(--si-faint); cursor: default; }
 /* 密码框右边的眼睛 */
-:root:not([data-skin="skin-pixel"]) .si-field.has-eye { position: relative; }
-:root:not([data-skin="skin-pixel"]) .si-field.has-eye .si-input { padding-right: 44px; }
-:root:not([data-skin="skin-pixel"]) .si-eye { position: absolute; top: 0; right: 0; display: grid; width: 44px; height: 44px; padding: 0; place-items: center; border: 0; background: none; color: var(--si-faint); cursor: pointer; }
-:root:not([data-skin="skin-pixel"]) .si-eye:hover, :root:not([data-skin="skin-pixel"]) .si-eye[aria-pressed="true"] { color: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-eye .icon { width: 18px; height: 18px; }
+:root:not([data-skin="pixel"]) .si-field.has-eye { position: relative; }
+:root:not([data-skin="pixel"]) .si-field.has-eye .si-input { padding-right: 44px; }
+:root:not([data-skin="pixel"]) .si-eye { position: absolute; top: 0; right: 0; display: grid; width: 44px; height: 44px; padding: 0; place-items: center; border: 0; background: none; color: var(--si-faint); cursor: pointer; }
+:root:not([data-skin="pixel"]) .si-eye:hover, :root:not([data-skin="pixel"]) .si-eye[aria-pressed="true"] { color: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-eye .icon { width: 18px; height: 18px; }
 /* 右上角的明暗按钮：1px 边的方块 */
-:root:not([data-skin="skin-pixel"]) .si-corner { position: fixed; z-index: 2; top: 16px; right: 16px; display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 1px solid var(--si-line); border-radius: 0; background: var(--si-card); color: var(--si-soft); cursor: pointer; }
-:root:not([data-skin="skin-pixel"]) .si-corner:hover, :root:not([data-skin="skin-pixel"]) .si-corner:focus-visible { outline: 0; border-color: var(--si-ink); color: var(--si-ink); }
-:root:not([data-skin="skin-pixel"]) .si-corner .icon { width: 16px; height: 16px; }
+:root:not([data-skin="pixel"]) .si-corner { position: fixed; z-index: 2; top: 16px; right: 16px; display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 1px solid var(--si-line); border-radius: 0; background: var(--si-card); color: var(--si-soft); cursor: pointer; }
+:root:not([data-skin="pixel"]) .si-corner:hover, :root:not([data-skin="pixel"]) .si-corner:focus-visible { outline: 0; border-color: var(--si-ink); color: var(--si-ink); }
+:root:not([data-skin="pixel"]) .si-corner .icon { width: 16px; height: 16px; }
 /* 头像（登录框上记着的那张）：方的 */
-:root:not([data-skin="skin-pixel"]) .si-face { display: grid; width: 56px; height: 56px; place-items: center; flex: none; background: var(--si-ink); color: var(--si-card); font: 900 24px/1 var(--font-ui); }
-:root:not([data-skin="skin-pixel"]) .si-face .icon { width: 24px; height: 24px; }
-:root:not([data-skin="skin-pixel"]) .si-face-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-:root:not([data-skin="skin-pixel"]) .si-face.is-big { width: 64px; height: 64px; margin: 0 0 calc(12px * var(--space)); }
-:root:not([data-skin="skin-pixel"]) .si-links { display: flex; flex-wrap: wrap; gap: calc(6px * var(--space)) calc(20px * var(--space)); }
+:root:not([data-skin="pixel"]) .si-face { display: grid; width: 56px; height: 56px; place-items: center; flex: none; background: var(--si-ink); color: var(--si-card); font: 900 24px/1 var(--font-ui); }
+:root:not([data-skin="pixel"]) .si-face .icon { width: 24px; height: 24px; }
+:root:not([data-skin="pixel"]) .si-face-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root:not([data-skin="pixel"]) .si-face.is-big { width: 64px; height: 64px; margin: 0 0 calc(12px * var(--space)); }
+:root:not([data-skin="pixel"]) .si-links { display: flex; flex-wrap: wrap; gap: calc(6px * var(--space)) calc(20px * var(--space)); }
 /* 「自动登录」：方块勾选框，勾上是墨底加一个对勾 */
-:root:not([data-skin="skin-pixel"]) .si-keep { display: flex; align-items: center; gap: calc(8px * var(--space)); justify-self: start; color: var(--si-soft); font-size: calc(14px * var(--text-scale)); cursor: pointer; user-select: none; }
-:root:not([data-skin="skin-pixel"]) .si-check { appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--si-ink); border-radius: 0; background: transparent; cursor: pointer; }
-:root:not([data-skin="skin-pixel"]) .si-check:checked {
+:root:not([data-skin="pixel"]) .si-keep { display: flex; align-items: center; gap: calc(8px * var(--space)); justify-self: start; color: var(--si-soft); font-size: calc(14px * var(--text-scale)); cursor: pointer; user-select: none; }
+:root:not([data-skin="pixel"]) .si-check { appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--si-ink); border-radius: 0; background: transparent; cursor: pointer; }
+:root:not([data-skin="pixel"]) .si-check:checked {
   background: var(--si-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' d='M3 8.5l3 3 7-7'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
 }
-:root:not([data-skin="skin-pixel"]) .si-check:focus-visible { outline: 2px solid var(--si-ink); outline-offset: 2px; }
+:root:not([data-skin="pixel"]) .si-check:focus-visible { outline: 2px solid var(--si-ink); outline-offset: 2px; }

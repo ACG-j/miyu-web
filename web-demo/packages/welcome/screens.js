@@ -14,7 +14,7 @@ export const STEP_KEY = 'welcome.step';
 export const DONE_KEY = 'welcome.done';
 
 /** 现在是不是「像素关卡」那一套（开了像素风皮肤；蓝图「第一次引导」第 2 条）：默认是黑白剪影 */
-export const pixel = () => document.documentElement.dataset.skin === 'skin-pixel';
+export const pixel = () => document.documentElement.dataset.skin === 'pixel';
 
 /**
  * 欢迎（第 3 条）：像素关卡里吉祥物站在标题上面（放大，舞台在 `guide.js`），标题、「开始」，下面一闪一闪的「PRESS ENTER」；黑白剪影里右边
