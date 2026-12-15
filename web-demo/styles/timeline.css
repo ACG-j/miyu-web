@@ -275,6 +275,12 @@
 
 /* 读回来的历史不淡入 */
 .tl-segment.is-static .tl-summary-text, .tl-segment.is-static .tl-step { animation: none; }
+/* 一行的写法：那一行换步、换成摘要都是原地换字，不淡入（2026-12-15 主人：淡出淡入看着像闪了一下） */
+.tl-segment.is-line > .tl-summary .tl-summary-text, .tl-line .tl-step { animation: none; }
+/* 换步、换成摘要：原地换成新的那一行，新的从暗一点亮起来（0.2 秒，只动透明度）：不叠两层、不空一帧；每一步至少露 line_hold_ms
+   （2026-12-15 主人：从透明淡入像闪、两层叠着糊、快的时候一秒换好几次很闪） */
+.tl-line .tl-step.tl-enter, .tl-segment.is-line > .tl-summary.tl-enter { animation: tl-swap-in calc(0.2s * var(--motion-scale)) ease-out both; }
+@keyframes tl-swap-in { from { opacity: 0.4; } }
 
 @keyframes tl-fadein { from { opacity: 0; transform: translateY(4px); } }
 @keyframes tl-shimmer { to { background-position: -200% 0; } }

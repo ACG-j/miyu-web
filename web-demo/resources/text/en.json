@@ -224,6 +224,7 @@
     "message_to": "{job} · {title}",
     "message_session": "Session {id}",
     "peek_sep": "·",
+    "live_steps": "In progress · {count} steps",
     "agent_subject": "{job} · {title}",
     "via": "{name} ({via})",
     "agent_pending": "{title}",

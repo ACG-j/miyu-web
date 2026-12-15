@@ -43,11 +43,15 @@ export class StepView {
     this.bare = false;
     /** 只有这一步、人点开了那一段的工具（照常画标题行，`words.js` 的 `keepsHead`）：没点过这一步的先开着。 */
     this.lead = false;
+    /** 一行的写法里收着那一段的那一行（`timeline.js` 的 `line`）：只画这一行，点了开、关的是整段。 */
+    this.headline = false;
+    /** 一行的写法：没点开的步下面不带预览（在想时滚着的窗口、命令的头几行、读图的小图），默认都不点开。 */
+    this.noPreview = false;
     // 先告诉对话区钉住被点的这一行（内容往下长，`follow.js`），再开、关
     const toggle = guard(() => {
       // 铺开画的（一段里只有这一步、人点开了那一段）：这一步一直开着，点内容收起整段（2026-09-30 项目主人：原来只能点那一段的
       // 收起那一行才收得起）
-      if (this.bare) {
+      if (this.bare || this.headline) {
         this.foldSegment();
         return;
       }
@@ -104,9 +108,11 @@ export class StepView {
 
   /** 现在点开着没有。不画那一行的一直开着。 */
   opened() {
+    if (this.headline) return false;
     if (this.bare) return true;
     if (this.open != null) return this.open;
     if (this.lead) return true;
+    if (this.noPreview) return false;
     const expand = res.timeline.expand;
     const kind = this.thought ? 'thought' : kindOf(this.step.name);
     return kind ? !!expand[kind] : false;
@@ -158,7 +164,7 @@ export class StepView {
         this.peek?.classList.toggle('is-overflow', tail.offsetWidth > (this.peek?.clientWidth ?? 0));
       });
     }
-    const rolling = this.live && !open && !!step.text.trim();
+    const rolling = !this.noPreview && this.live && !open && !!step.text.trim();
     // 没变的不写：写 `hidden` 浏览器就要重新查样式
     if (this.window.hidden !== !rolling) this.window.hidden = !rolling;
     this.el.classList.toggle('is-rolling', rolling);
@@ -300,7 +306,8 @@ export class StepView {
       if (status === 'spin') replace(this.status, icon('loader-circle'));
       else replace(this.status, status === 'queued' ? '·' : '');
     }
-    const lines = commandLines(step);
+    // 一行的写法：没点开的不带命令的头几行
+    const lines = this.noPreview && !open ? null : commandLines(step);
     const sig = JSON.stringify(lines);
     if (sig !== this.drawnCommand) {
       this.drawnCommand = sig;
@@ -397,7 +404,7 @@ export class StepView {
   /** 收着时预览区的小图（`result_image_thumb`）：点开了收掉，换成细节里的；图变了才重画。 */
   drawThumbs(step, open) {
     const images = step.images ?? [];
-    this.thumbs.hidden = open || !images.length || !this.where.session;
+    this.thumbs.hidden = open || this.noPreview || !images.length || !this.where.session;
     const sig = images.map((img) => img.blob).join(',');
     if (this.thumbs.hidden || this.thumbs.dataset.sig === sig) return;
     this.thumbs.dataset.sig = sig;

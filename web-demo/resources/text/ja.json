@@ -224,6 +224,7 @@
     "message_to": "{job} · {title}",
     "message_session": "セッション {id}",
     "peek_sep": "·",
+    "live_steps": "進行中 · {count} ステップ",
     "agent_subject": "{job} · {title}",
     "via": "{name}（{via}）",
     "agent_pending": "{title}",

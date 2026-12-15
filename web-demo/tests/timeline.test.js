@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadRes } from './support.js';
 import { itemsOf } from '../src/model/entries.js';
-import { active, segmentExpanded } from '../src/model/timeline.js';
+import { active, segmentExpanded, headStep } from '../src/model/timeline.js';
 
 loadRes();
 
@@ -57,4 +57,21 @@ test('一段展不展开：人点过收起那一行的照人；段里点开过�
   assert.equal(segmentExpanded({ open: null, touched: true, finished: true, fold: true }), true, '点开过段里一步的：做完也不收');
   assert.equal(segmentExpanded({ open: false, touched: true, finished: true, fold: true }), false, '人点了收起那一行：照人');
   assert.equal(segmentExpanded({ open: null, touched: false, finished: true, fold: false }), true, '设置不收起的照旧');
+});
+
+test('一行的写法（`timeline.json` 的 `line`，照 LiteMiyu 安卓 12-05）：没碰过的进行中也收着；人点过、碰过一步的照人', () => {
+  const o = { open: null, touched: false, fold: true, line: true };
+  assert.equal(segmentExpanded({ ...o, finished: false }), false, '进行中收着，只画正在做的那一步');
+  assert.equal(segmentExpanded({ ...o, finished: true }), false);
+  assert.equal(segmentExpanded({ ...o, finished: false, open: true }), true, '人点开了照人');
+  assert.equal(segmentExpanded({ ...o, finished: true, touched: true }), true, '点过一步的做完也不收');
+  assert.equal(segmentExpanded({ ...o, finished: false, line: false }), true, '原来的写法：进行中展开');
+});
+
+test('收着那一行写哪一步：没做完的里排在最后的；都做完了留最后一步，不闪成空的', () => {
+  const step = (state) => ({ key: state, kind: 'tool', state });
+  assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [] }), null);
+  assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [step('done'), step('running'), step('done')] }), 1);
+  assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [step('running'), step('running')] }), 1, '同时在跑的写最晚开始的');
+  assert.equal(headStep({ type: 'steps', key: 's', turn: 1, finished: false, steps: [step('done'), step('done')] }), 1, '两步之间的空当留最后那一步');
 });

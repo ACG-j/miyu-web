@@ -34,9 +34,21 @@ export function active(segment) {
 /**
  * 一段展不展开（蓝图「时间线」）：人点过收起那一行的照人（`open`）；没点过的，段里人点开、收起过哪一步（`touched`）就不再自动收起，
  * 一直开着等人自己收（2026-12-11 主人：运行中点开了一步，她一开口整段收起，看着看着突然没了）；都没碰过的照「进行中展开、做完收起」
- * （设置 `fold` 关了的不收）。
- * @param {{open: boolean|null, touched: boolean, finished: boolean, fold: boolean}} o
+ * （设置 `fold` 关了的不收）。一行的写法（`line`，照 LiteMiyu 安卓 12-05）：没碰过的进行中也收着，只画正在做的那一步那一行。
+ * @param {{open: boolean|null, touched: boolean, finished: boolean, fold: boolean, line?: boolean}} o
  */
 export function segmentExpanded(o) {
-  return o.open ?? (o.touched || !o.finished || !o.fold);
+  return o.open ?? (o.touched || (!o.line && !o.finished) || !o.fold);
+}
+
+/**
+ * 收着、进行中的一段那一行写哪一步（照 LiteMiyu 安卓 `headStep`）：还没做完的里最晚开始的（排在最后的那个）；都做完了（两步之间的
+ * 空当）留着最后那一步，不闪成空的。没有步的是 `null`。
+ * @param {Segment} segment
+ * @returns {number|null}
+ */
+export function headStep(segment) {
+  const steps = segment.steps;
+  for (let i = steps.length - 1; i >= 0; i--) if (steps[i].state !== 'done') return i;
+  return steps.length ? steps.length - 1 : null;
 }

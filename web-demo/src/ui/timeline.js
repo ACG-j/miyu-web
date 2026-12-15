@@ -8,7 +8,7 @@
 
 import { h, icon } from './dom.js';
 import { res, t } from '../util/res.js';
-import { active, segmentExpanded } from '../model/timeline.js';
+import { active, segmentExpanded, headStep } from '../model/timeline.js';
 import { seconds, jobDuration } from '../model/format.js';
 import { StepView, guard } from './steps.js';
 import { quiet, keepsHead } from '../model/words.js';
@@ -33,12 +33,21 @@ export class SegmentView {
     this.summaryText = h('span.tl-summary-text');
     this.drawnSummary = '';
     this.steps = h('div.tl-steps');
+    // 一行的写法（`timeline.json` 的 `line`，照 LiteMiyu 安卓 12-05）：收着、进行中的一段只画正在做的那一步那一行，下面不带预览；
+    // 换了一步原地换成新的那一行（不淡入）。点它开、关整段
+    this.line = h('div.tl-line', { hidden: true });
+    /** @type {StepView|null} */
+    this.headView = null;
+    this.headKey = '';
+    /** 这一步换上来的时刻（`performance.now()`）：至少露 `line_hold_ms` 才换 */
+    this.headAt = 0;
+    this.holdTimer = 0;
     // 在想时滚几行、命令写几行：CSS 照它定高（`timeline.json`）
     const tl = res.timeline;
     this.el = h(`div.tl-segment${fresh ? '' : '.is-static'}`,
       // 一行里几段之间的分隔（`·`，蓝图「时间线」的「工具一行」）：CSS 照它画
       { style: `--tl-rows: ${tl.thinking_rows}; --tl-cmd-rows: ${tl.command_rows}; --tl-fold: ${tl.fold_ms}ms; --tl-step: ${tl.step_ms}ms; --tl-sep: ${JSON.stringify(t('timeline.peek_sep'))}` },
-      this.summary, h('div.tl-wrap', h('div.tl-clip', this.steps)));
+      this.summary, this.line, h('div.tl-wrap', h('div.tl-clip', this.steps)));
     this.summary.append(this.summaryText, h('span.tl-chevron', icon('chevron-right')));
     // 段里的一步点开、收起（`steps.js` 发 `tl-toggle`；收起那一行自己的不算）：记下来，这一段做完也不收
     this.steps.addEventListener('tl-toggle', () => { this.touched = true; });
@@ -46,7 +55,7 @@ export class SegmentView {
 
   /** 现在展开着没有。 */
   expanded() {
-    return segmentExpanded({ open: this.open, touched: this.touched, finished: !!this.segment?.finished, fold: !!res.timeline.fold });
+    return segmentExpanded({ open: this.open, touched: this.touched, finished: !!this.segment?.finished, fold: !!res.timeline.fold, line: !!res.timeline.line });
   }
 
   /**
@@ -54,7 +63,8 @@ export class SegmentView {
    * 那一行，直接铺开它的内容（`tui.md`「时间线」第 15 条，见 `bare`）。
    */
   toggle() {
-    this.summary.dispatchEvent(new CustomEvent('tl-toggle', { bubbles: true }));
+    // 钉住这一段（顶上不动、下面长出来收回去）：一行的写法里收起那一行进行中是藏着的，钉它量出来是 0，整页跳到顶（2026-12-15 主人报）
+    this.el.dispatchEvent(new CustomEvent('tl-toggle', { bubbles: true }));
     this.open = !this.expanded();
     if (this.segment) this.update(this.segment);
   }
@@ -88,12 +98,19 @@ export class SegmentView {
     const folding = !expanded && this.el.classList.contains('is-open') && !this.el.classList.contains('is-static');
     this.el.classList.toggle('is-open', expanded);
     if (folding) this.el.dispatchEvent(new CustomEvent('tl-fold', { bubbles: true, detail: { wrap: this.el.querySelector(':scope > .tl-wrap') } }));
-    // 收起那一行：做完了才有
-    this.summary.hidden = !segment.finished;
-    if (segment.finished) {
+    const lineMode = !!res.timeline.line;
+    // 一行的写法：那一行换成摘要时也不淡入，字直接换（`timeline.css` 的 `.is-line`）
+    this.el.classList.toggle('is-line', lineMode);
+    // 一行的写法：收着、进行中的那一行（正在做的那一步）
+    const holding = this.drawLine(segment, lineMode && !segment.finished && !expanded);
+    // 收起那一行：做完了才有；一行的写法里进行中点开了的也有（打头那一行，点了收起），没有核心给的字时写正在做的那一步
+    const header = !holding && (segment.finished || (lineMode && expanded));
+    this.summary.hidden = !header;
+    if (header) {
       // 字变了才换：换一次淡入一次
       // 收起那一行核心算好了（核心 9-8）
-      const s = segment.summary ?? { failed: false, spans: [] };
+      const s = segment.summary?.spans?.length || segment.finished ? (segment.summary ?? { failed: false, spans: [] })
+        : { failed: false, spans: [{ text: t('timeline.live_steps', { count: String(segment.steps.length) }), tone: 'base' }] };
       const sig = JSON.stringify(s);
       if (sig !== this.drawnSummary) {
         this.drawnSummary = sig;
@@ -114,6 +131,7 @@ export class SegmentView {
         this.views.set(step.key, view);
       }
       // 只有一步的一段点开：工具照常画标题行、这一步先开着（10-18），只有思考的直接铺开
+      view.noPreview = lineMode;
       view.bare = bare && !keepsHead(step);
       view.lead = bare && keepsHead(step);
       view.update(step, spinning === j, !segment.finished);
@@ -129,6 +147,72 @@ export class SegmentView {
     }
   }
 }
+
+/**
+ * 一行的写法里收着、进行中的那一行：画正在做的那一步（`headStep`）的那一行，换了一步换一个节点（不淡入，原地换）；不用画的藏起来。
+ * @this {SegmentView} @param {import('../model/timeline.js').Segment} segment @param {boolean} show
+ */
+SegmentView.prototype.drawLine = function drawLine(segment, show) {
+  // 每一步至少露 `line_hold_ms`（2026-12-15 主人：工具调用快的时候一秒换好几次，很闪）：没到时候来了新的步先不换，到点换成那时最新的；
+  // 一段在这期间做完了也先留着这一行，到点再换成摘要。读回来的历史不等
+  const hold = res.timeline.line_hold_ms ?? 800;
+  const shown = !this.line.hidden && !!this.headView;
+  const left = shown && this.fresh ? hold - (performance.now() - this.headAt) : 0;
+  if (!show && shown && segment.finished) {
+    if (left > 0) {
+      this.keepHead(segment);
+      this.later(left);
+      return true;
+    }
+    if (this.fresh && this.headView) {
+      // 一段做完：那一行原地换成摘要，摘要从暗一点亮起来（不叠两层、不空一帧，`timeline.css` 的 `.tl-enter`）
+      this.summary.classList.remove('tl-enter');
+      void this.summary.offsetWidth;
+      this.summary.classList.add('tl-enter');
+    }
+  }
+  if (this.line.hidden === show) this.line.hidden = !show;
+  if (!show) return false;
+  const at = headStep(segment);
+  if (at == null) return false;
+  const step = segment.steps[at];
+  if (this.headView && this.headKey !== step.key && left > 0) {
+    this.keepHead(segment);
+    this.later(left);
+    return false;
+  }
+  if (!this.headView || this.headKey !== step.key) {
+    this.headKey = step.key;
+    this.headAt = performance.now();
+    // 换了一步：原地换成新的那一行，新的从暗一点亮起来（2026-12-15 主人：从透明淡入时旧的先没了、像闪；两层叠着淡出淡入，字对不齐、
+    // 糊；直接换又太生硬）。读回来的历史、第一次画的直接换
+    const swapping = !!this.headView && this.fresh;
+    this.headView = new StepView(step, this.where, false, () => this.toggle());
+    this.headView.headline = true;
+    this.headView.noPreview = true;
+    if (swapping) this.headView.el.classList.add('tl-enter');
+    this.line.replaceChildren(this.headView.el);
+  }
+  this.headView.update(step, active(segment) === at, true);
+  return false;
+};
+
+/** 还在露着的那一步照它最新的样子改字（用时、结果），先不换成别的。 @this {SegmentView} @param {import('../model/timeline.js').Segment} segment */
+SegmentView.prototype.keepHead = function keepHead(segment) {
+  const at = segment.steps.findIndex((s) => s.key === this.headKey);
+  if (at >= 0 && this.headView) this.headView.update(segment.steps[at], !segment.finished && active(segment) === at, !segment.finished);
+};
+
+/** 到点再画一次（露够了换成最新的那一步、换成摘要）。 @this {SegmentView} @param {number} ms */
+SegmentView.prototype.later = function later(ms) {
+  if (this.holdTimer) return;
+  this.holdTimer = setTimeout(() => {
+    this.holdTimer = 0;
+    // 做完的一段照签名不重画（`update` 开头）：这一下要真的画
+    this.drawnSig = null;
+    if (this.segment) this.update(this.segment);
+  }, Math.max(0, ms) + 16);
+};
 
 /** 三个球：金、缎带、蓝摆成三角，转、聚、展开，6 秒一圈（旧版 `styles.css:4831-4875` 原样）。 */
 export function waitingNode() {
