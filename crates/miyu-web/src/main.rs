@@ -5,6 +5,7 @@
 //! - `miyu-web open [--port <端口>] [--print] [--format text|json] [--ticket] [--reset] [--logout] [--package <编号>] [--session <编号>]
 //!   [--settings [<分页>]] [-h|--help]`、`miyu-web open stop|status`：核心 CL-7 起 `miyu web` 是网页包的命令，清单 `args = ["open"]`，转交过来就是它；`-h` 印帮助页，
 //!   写错的照命令行文案说（[`miyu_web::help`]）
+//! - `miyu-web --version`（`-V`）：印 `miyu-web <版本>`，同核心 `miyu --version`（miyu-agent/miyu#108）
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -29,6 +30,10 @@ fn main() -> ExitCode {
     };
     if command == "forget" {
         return forget(rest);
+    }
+    // 版本（miyu-agent/miyu#108）：照核心 `miyu --version` 的样子印 `miyu-web <版本>`
+    if rest.is_empty() && matches!(command.as_str(), "--version" | "-V") {
+        return version();
     }
     let locale = miyu_client::open::locale();
     let parsed = match (miyu_web::help::parse(rest), command.as_str()) {
@@ -207,10 +212,19 @@ fn forget(rest: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// `miyu-web --version`：印 `miyu-web <编译时的版本>`（工作区的版本，和 `webui/package.toml` 一样），退出码 0；印不出去的退出码 1。
+fn version() -> ExitCode {
+    use std::io::Write;
+    match writeln!(std::io::stdout(), "miyu-web {}", env!("CARGO_PKG_VERSION")) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => ExitCode::from(1),
+    }
+}
+
 /// 用法不对。
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: miyu-web open [--port <port>] [--print] [--format text|json] [--ticket] [--reset] [--logout] [--package <id>] [--session <id>] [--settings [<page>]] | miyu-web open stop|status"
+        "usage: miyu-web open [--port <port>] [--print] [--format text|json] [--ticket] [--reset] [--logout] [--package <id>] [--session <id>] [--settings [<page>]] | miyu-web open stop|status | miyu-web --version"
     );
     ExitCode::from(USAGE)
 }

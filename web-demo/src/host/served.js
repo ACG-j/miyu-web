@@ -389,6 +389,15 @@ export function servedHost() {
       get: () => listenCall('GET'),
       relisten: () => listenCall('POST'),
     },
+    /**
+     * 正在跑的这一份网页软件的版本（`GET /listen` 的 `version`，编它时的版本；miyu-agent/miyu#108）：设置「通用」最底下照它写，不查核心的软件包列表
+     * （装了几份时查到的不一定是正在跑的这一份）。问不到的、旧网页软件没有这一项的交 `null`。
+     * @returns {Promise<string|null>}
+     */
+    version: async () => {
+      const got = await listenCall('GET');
+      return typeof got?.version === 'string' && got.version ? got.version : null;
+    },
     /** 软件的页面：带着登录令牌换票据，交回框的地址；换不到的交 `null` */
     pages: { open: async (/** @type {string} */ id) => (await post('/page', { package: id })) || null },
     /** 外观包的网页外观（核心 TH-1）：带着登录令牌换票据，交回这个包的根（`/t/<票据>/<包>/`）；换不到的交 `null` */

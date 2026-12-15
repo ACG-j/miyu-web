@@ -651,3 +651,23 @@ test('问网页软件在听的（GET /listen）：有令牌就带上（别的设
   });
   assert.deepEqual(calls, [['/listen', 'GET', 'Bearer tok'], ['/listen', 'GET', undefined]]);
 });
+
+test('网页界面自己的版本（miyu-agent/miyu#108）：问正在跑的网页软件（GET /listen 的 version），不查核心的软件包列表；问不到、没这一项的交 null', async () => {
+  /** @type {any} */
+  let reply = { ok: true, json: async () => ({ listen: '127.0.0.1', port: 8300, lan: null, lans: [], version: '2026.12.2' }) };
+  /** @type {any[]} */
+  const asked = [];
+  await withGlobals({
+    location: at(''), history: { replaceState: () => {} }, localStorage: fakeStorage(new Map()), sessionStorage: fakeStorage(new Map()),
+    fetch: async (/** @type {string} */ path, /** @type {any} */ init) => { asked.push([path, init.method]); return reply; },
+  }, async () => {
+    const { servedHost } = await import('../src/host/served.js');
+    const host = servedHost();
+    assert.equal(await host.version(), '2026.12.2');
+    assert.deepEqual(asked, [['/listen', 'GET']]);
+    reply = { ok: true, json: async () => ({ listen: '127.0.0.1', port: 8300, lan: null, lans: [] }) };
+    assert.equal(await host.version(), null, '旧网页软件没有这一项');
+    reply = { ok: false, json: async () => ({}) };
+    assert.equal(await host.version(), null, '被拒的');
+  });
+});

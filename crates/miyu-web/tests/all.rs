@@ -30,6 +30,8 @@ mod stopped;
 mod theme;
 // 本机免密要交接票（W-1089）
 mod ticket;
+// 网页界面自己的版本（miyu-agent/miyu#108）
+mod version;
 mod ws;
 // 发布前第二轮审查的防御性测试（2026-10-30）
 mod audit2;

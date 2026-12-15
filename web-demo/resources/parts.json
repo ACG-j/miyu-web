@@ -7726,6 +7726,12 @@
       ".set-repo-link"
     ]
   },
+  "settings.versions": {
+    "zh": "设置：源码那一行下面的版本（网页界面、核心）",
+    "select": [
+      ".set-versions"
+    ]
+  },
   "usage.rates": {
     "zh": "用量页：页底一行小字「汇率来自 …」（用到兜底汇率源时）",
     "select": [

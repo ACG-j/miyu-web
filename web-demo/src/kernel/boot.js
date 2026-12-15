@@ -34,6 +34,7 @@ import { Connection, Refusal } from '../core/connection.js';
 import { Store } from '../core/store.js';
 import { loadHuman } from '../core/human.js';
 import { placeOf } from '../model/paths.js';
+import { coreVersionOf } from '../model/versions.js';
 import { useHost } from '../core/host.js';
 import { browserHost } from '../host/browser.js';
 import { askPrefix } from '../ui/prefix-ask.js';
@@ -161,6 +162,8 @@ export async function boot(root) {
   const info = placeOf(hello);
   // 访问密码设没设（核心 SU-1 补：握手回应总带；旧核心没有的是 `null`）
   let passwordSet = typeof hello?.password_set === 'boolean' ? hello.password_set : null;
+  // 连着的核心是哪一版（握手的 `core.version`，设置「通用」最底下写；miyu-agent/miyu#108）：重连以后照新的握手换（核心可能换了一版重启）
+  let coreVersion = coreVersionOf(hello);
   // 给人看的字（工具的显示名、结果那一句）：问核心的 `human.get`；拿不到的照工具名写
   res.human = await loadHuman(conn, language.code).catch((err) => {
     console.error(`拿不到给人看的字：${err.message}`);
@@ -176,7 +179,10 @@ export async function boot(root) {
   // 断了又连上了（核心重启过）：重新握手，读进来了的会话重新订阅、补上漏掉的，断着时别处开的会话接上
   conn.onReopen(() => {
     conn.request('hello', { ...greeting, ...(host.credential() ?? {}) })
-      .then(() => store.resume())
+      .then((reply) => {
+        coreVersion = coreVersionOf(reply) ?? coreVersion;
+        return store.resume();
+      })
       // 配置的订阅也要等重新握手以后（蓝图「界面语言」第 5 条）
       .then(() => followConfig())
       // 软件包自己的订阅（界面块）在这之后重订
@@ -306,6 +312,14 @@ export async function boot(root) {
         rememberSignin: (/** @type {string} */ id, /** @type {string|null} */ css) => skinMark.keepSignin(id, css),
         /** 网页软件在听的地址、端口，请它照配置当场换（设置「通用」的「访问」一组；`served.js` 的 `listen`）；走桥的是 `null` */
         listen: /** @type {any} */ (host).listen ?? null,
+        /**
+         * 两个版本（设置「通用」最底下，miyu-agent/miyu#108）：`core()` 连着的核心（握手的 `core.version`）；`web()` 正在跑的网页软件报的
+         * （`served.js` 的 `version`），走桥的没有这一项。拿不到的是 `null`。
+         */
+        versions: {
+          core: () => coreVersion,
+          web: /** @type {any} */ (host).version ?? null,
+        },
         /**
          * 访问密码（核心 SU-1 补，设置「访问」页）：`set()` 设没设（握手的 `password_set`；旧核心没给的是 `null`，不出那一行），`needsOld()` 改的时候要不要
          * 旧密码（设过了、拿设备令牌连的；走桥的是本机令牌，不要），`problem` 照「设置访问密码」那一屏查，`change` 设、改（成了交 `null`，拒了交一句）。

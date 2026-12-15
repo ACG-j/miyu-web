@@ -27,6 +27,7 @@ import { foldCovered } from '../../src/lib/packages.js';
 import { savedWarnings } from './warned.js';
 import { ChoiceMemo } from './choices-memo.js';
 import { lightUp } from './pkg-hits.js';
+import { versionsLine } from './versions.js';
 
 /** 刚存成的那一项重画出来还画对勾的时限（毫秒） */
 const SAVED_MS = 1000;
@@ -504,6 +505,8 @@ export class SettingsDialog {
         // 最底下一行源码链接（蓝图「设置」第 12a 条，2026-10-26 许可证换成 AGPL-3.0-or-later：第 13 条要让用网页的人拿得到源码）
         this.current === 'general' ? h('p.set-repo', this.ctx.text('source_line'),
           h('a.set-repo-link', { href: SOURCE_URL, target: '_blank', rel: 'noopener noreferrer' }, this.ctx.text('source_link'))) : null,
+        // 源码那一行下面：网页界面、核心各是哪一版（miyu-agent/miyu#108）
+        this.current === 'general' ? versionsLine(this) : null,
       ];
     }
     swap(this.body, kids, dir, restore ?? scroll);

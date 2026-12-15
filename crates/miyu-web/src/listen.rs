@@ -3,6 +3,7 @@
 //!
 //! - `GET`：在听的地址、端口，别的设备打开用的网址（`lan`；每块网卡的地址带网卡名全列在 `lans`，[`lans`]）。别的机器来的要带设备令牌
 //!   （审计 #078：原来不认令牌也回，没登录的也拿得到这台电脑每块网卡的名字和地址）。
+//!   回应还带这个程序编译时的版本（`version`，miyu-agent/miyu#108）：设置页「通用」最底下照它写网页界面是哪一版，`POST` 的回应也带。
 //! - `POST`：带设备令牌（同 `/media`），拿它连核心读 `web.listen`、`web.port`（不替请求出示本机令牌），和在听的不一样就请接连接的那一圈
 //!   换监听（[`Swap`]，[`swap`] 照它换）。已经连着的不断；别的机器来的、新地址不再包含它连进来的地址的（关了局域网）例外：WebSocket
 //!   关掉，再来的请求 403（2026-11-02 第四轮审查 W4-2，`serve`）。
@@ -164,7 +165,13 @@ fn answer(site: &Site, error: Option<String>) -> Response<Body> {
     let port = miyu_webserve::Site::port(site);
     let all = lans(listen, port, site.dual());
     let first = all.first().map(|lan| lan.url.clone());
-    let mut body = json!({"listen": listen.to_string(), "port": port, "lan": first, "lans": all});
+    let mut body = json!({
+        "listen": listen.to_string(),
+        "port": port,
+        "lan": first,
+        "lans": all,
+        "version": env!("CARGO_PKG_VERSION"),
+    });
     if let Some(error) = error {
         body["error"] = Value::String(error);
     }
