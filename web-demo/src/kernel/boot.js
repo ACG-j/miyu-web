@@ -46,6 +46,7 @@ import { useIcons } from '../lib/dom.js';
 import { usePackageLogos } from '../lib/logo.js';
 import { KERNEL_SERVICES } from './services.js';
 import { followRunStatus } from './run-status.js';
+import { mountSigninSkin } from './signin-skin.js';
 
 /** 页面开在这台机器上的地址（改访问密码不要当前密码）：同核心认本机的一样，127.x 整段、localhost、::1 */
 const onLoopback = (/** @type {string} */ host) => host === 'localhost' || host === '[::1]' || host === '::1' || /^127\.\d+\.\d+\.\d+$/.test(host);
@@ -68,6 +69,8 @@ export async function boot(root) {
   // 皮肤包还没加载：照这台浏览器记着的先在根上写 `data-skin`，登录那几屏、引导一开始就是对的那一套（「第一次引导」第 2 条；皮肤包换皮肤时记）
   const skin = skinMark.get();
   if (skin && !document.documentElement.dataset.skin) document.documentElement.dataset.skin = skin;
+  // 它的登录样式（上一次登录时 `skin` 包记下的，miyu-web#107）：挂上，页面起好以后撤下
+  const signinSkin = mountSigninSkin(document, skinMark);
   const base = new URL('../../', import.meta.url);
   const resources = new URL('resources/', base);
   await loadResources(resources);
@@ -295,6 +298,8 @@ export async function boot(root) {
         signOut: host.signOut ?? null,
         /** 记下现在的皮肤（皮肤包换皮肤时；下次页面一开始照它先写 `data-skin`，`host/files.js` 的 `skinMark`） */
         rememberSkin: (/** @type {string|null} */ id) => skinMark.set(id),
+        /** 记下这个皮肤的登录样式（`skin` 包查过、换好地址的；`null` 删掉）：下次登录那几屏照它画（`signin-skin.js`，miyu-web#107） */
+        rememberSignin: (/** @type {string} */ id, /** @type {string|null} */ css) => skinMark.keepSignin(id, css),
         /** 网页软件在听的地址、端口，请它照配置当场换（设置「通用」的「访问」一组；`served.js` 的 `listen`）；走桥的是 `null` */
         listen: /** @type {any} */ (host).listen ?? null,
         /**
@@ -419,6 +424,7 @@ export async function boot(root) {
   };
 
   await sync();
+  signinSkin?.remove();
   // 外观包：订 `packages` 对一遍、接在发行版的后面加载，之后跟着装卸；重连以后重订
   if (themes) {
     conn.onPush((method, params) => { themes.push(method, params); });

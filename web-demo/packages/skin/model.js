@@ -8,7 +8,7 @@
 import { themeProblem } from '../../src/lib/anchors.js';
 
 /**
- * @typedef {{id: string, name?: string, order?: number, tokens?: Record<string, string|{light: string, dark: string}>, css?: string, icons?: string,
+ * @typedef {{id: string, name?: string, order?: number, tokens?: Record<string, string|{light: string, dark: string}>, css?: string, icons?: string, signin?: string,
  *   anchors?: import('../../src/lib/anchors.js').Anchor[], anchorOffsets?: Record<string, import('../../src/lib/anchors.js').Offset>}} Pack
  * @typedef {{parts: Parts, ids: Set<string>}} AnchorRules 查落脚点用的：部件名表、落脚点表里的编号
  */
@@ -45,6 +45,7 @@ export function packProblem(pack, known, rules) {
   }
   if (pack.css != null && typeof pack.css !== 'string') return 'css 要是样式文件的地址';
   if (pack.icons != null && typeof pack.icons !== 'string') return 'icons 要是图标表的地址';
+  if (pack.signin != null && typeof pack.signin !== 'string') return 'signin 要是登录样式的地址';
   if (rules && (pack.anchors != null || pack.anchorOffsets != null)) return themeProblem(pack, rules.parts, rules.ids);
   return null;
 }
@@ -104,7 +105,7 @@ export function scopeProblems(css, id) {
 }
 
 /** 选择器列表按顶层的逗号拆开 @param {string} sel */
-function splitList(sel) {
+export function splitList(sel) {
   /** @type {string[]} */
   const parts = [];
   let depth = 0;

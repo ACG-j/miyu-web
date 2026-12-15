@@ -337,7 +337,13 @@ export const onThisComputer = () => loopbackHost(globalThis.location?.hostname ?
 /** 这台浏览器记着的皮肤（登录那几屏、引导起来时皮肤包还没加载，页面一开始照它在根上写 `data-skin`；蓝图「第一次引导」第 2 条） */
 const SKIN_MARK = 'miyu.web.skin';
 
-/** 记着的皮肤：`get` 读（没有、读不了的是 `null`），`set` 记（`null` 是出厂，删掉）；存不了的不记。 */
+/** 这个皮肤的登录样式（`skin` 包查过、换好地址的那一份，miyu-web#107）：`{id, css}`，只交给存它的那个皮肤 */
+const SIGNIN_MARK = 'miyu.web.skin.signin';
+
+/**
+ * 记着的皮肤：`get` 读（没有、读不了的是 `null`），`set` 记（`null` 是出厂，删掉，连登录样式一起）；`signin` 读这个皮肤存着的登录样式，
+ * `keepSignin` 存（`null` 删掉）。存不了的不记。
+ */
 export const skinMark = {
   get: () => {
     try {
@@ -350,7 +356,26 @@ export const skinMark = {
   set: (id) => {
     try {
       if (id) globalThis.localStorage?.setItem(SKIN_MARK, id);
-      else globalThis.localStorage?.removeItem(SKIN_MARK);
+      else {
+        globalThis.localStorage?.removeItem(SKIN_MARK);
+        globalThis.localStorage?.removeItem(SIGNIN_MARK);
+      }
     } catch { /* 存不了的照出厂 */ }
+  },
+  /** @param {string} id @returns {string|null} */
+  signin: (id) => {
+    try {
+      const kept = JSON.parse(globalThis.localStorage?.getItem(SIGNIN_MARK) ?? 'null');
+      return kept?.id === id && typeof kept.css === 'string' ? kept.css : null;
+    } catch {
+      return null;
+    }
+  },
+  /** @param {string} id @param {string|null} css */
+  keepSignin: (id, css) => {
+    try {
+      if (css) globalThis.localStorage?.setItem(SIGNIN_MARK, JSON.stringify({ id, css }));
+      else globalThis.localStorage?.removeItem(SIGNIN_MARK);
+    } catch { /* 存不了的照默认样子 */ }
   },
 };

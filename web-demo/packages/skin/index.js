@@ -10,6 +10,7 @@
 import { retheme } from '../../src/lib/retheme.js';
 import { useIconPack } from '../../src/lib/dom.js';
 import { cleanIcons, packProblem, scopeProblems, translate, valuesOf, vocabulary } from './model.js';
+import { signinSheet } from './signin.js';
 
 
 /** @param {any} ctx */
@@ -82,6 +83,21 @@ export function apply(ctx) {
     return null;
   };
 
+  /** 取过的登录样式（地址 → 取的那一次，取不到的交 `null`） @type {Map<string, Promise<string|null>>} */
+  const signins = new Map();
+  /** 记下选着的这一格的登录样式（`signin.js`，miyu-web#107）：没写的、取不到的删掉，登录那几屏照默认样子画；取回来时已经换了的不记 @param {any} pack */
+  const keepSignin = (pack) => {
+    const remember = ctx.host?.rememberSignin;
+    if (!remember || !pack) return;
+    if (!pack.signin) { remember(pack.id, null); return; }
+    let got = signins.get(pack.signin);
+    if (!got) {
+      got = signinSheet(pack, parts, fetch).catch((err) => { tell(pack.id, `登录样式不用：${err.message}`); return null; });
+      signins.set(pack.signin, got);
+    }
+    got.then((css) => { if (!gone && chosen()?.id === pack.id) remember(pack.id, css); });
+  };
+
   const paint = () => {
     if (gone) return;
     const p = chosen();
@@ -116,6 +132,7 @@ export function apply(ctx) {
       }
       // 记一份：登录那几屏起来时这个包还没加载，页面一开始照它先写 `data-skin`（蓝图「第一次引导」第 2 条）
       ctx.host?.rememberSkin?.(p?.id ?? null);
+      keepSignin(p);
       ctx.emit('skin.changed', p?.id ?? null);
     }, { animate: painted });
     painted = true;
