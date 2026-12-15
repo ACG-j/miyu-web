@@ -183,7 +183,9 @@
     "start": "Start",
     "starting": "Starting…",
     "start_failed": "Couldn't start",
-    "lost": "The bridge restarted and the key changed: open the new link it printed."
+    "lost": "The bridge restarted and the key changed: open the new link it printed.",
+    "slow": "The core did not respond within {seconds} seconds. Still waiting.",
+    "reload": "Reload"
   },
   "themes": {
     "refresh": "\"{name}\" changed. Reload the page to apply it."

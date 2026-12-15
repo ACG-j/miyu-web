@@ -9,6 +9,8 @@ import { helloScreen, languageScreen, profileScreen, embedScreen, embedState, do
 import { twinkle } from './twinkle.js';
 import { lanScreen, lanState } from './lan.js';
 import { markWelcome } from './mark.js';
+import { CORE_WAIT_MS, SERVICE_WAIT_MS, stalledScreen, waitService } from './waits.js';
+import { within } from '../../src/lib/within.js';
 
 /** 步子的先后；`back` 是上一步回到哪 */
 const BACK = /** @type {Record<string, string|null>} */ ({ hello: null, language: 'hello', model: 'language', persona: 'model', theme: 'persona', profile: 'theme', preset: 'profile', embed: 'preset', lan: 'embed', done: 'lan' });
@@ -136,19 +138,17 @@ export class Guide {
 
   /**
    * 晚加载的服务（`settings`、`personas`：它们比这个包晚起来）：有了当场交出来，还没有的等它登记。换了界面语言重载以后直接回到
-   * 「模型」那一步，那时设置包可能还没起来（原来当场去拿，拿到空的，引导整屏空白）。
+   * 「模型」那一步，那时设置包可能还没起来（原来当场去拿，拿到空的，引导整屏空白）。等到 `SERVICE_WAIT_MS` 还没来的拒（miyu-agent/miyu#115：
+   * 原来一直等，包没起来就是一个没标题的转圈），这一步出「加载失败」（[`Guide.go`]）。
    * @param {string} name
    */
   service(name) {
-    const now = this.ctx[name];
-    if (now) return Promise.resolve(now);
-    return new Promise((resolve) => {
-      const off = this.ctx.on('service.set', (/** @type {string} */ got) => {
-        if (got !== name || !this.ctx[name]) return;
-        off();
-        resolve(this.ctx[name]);
-      });
-    });
+    return waitService(this.ctx, name, SERVICE_WAIT_MS, () => this.t('stalled.service', { name: this.t(`stalled.services.${name}`), seconds: SERVICE_WAIT_MS / 1000 }));
+  }
+
+  /** 问核心的那一句过了时限时写什么 */
+  coreLate() {
+    return this.t('stalled.core', { seconds: CORE_WAIT_MS / 1000 });
   }
 
   /** 和设置页一个样子的控件（`settings` 包给的；它比这个包晚加载，先 `await service('settings')` 再用） */
@@ -209,8 +209,23 @@ export class Guide {
     else this.layer.addEventListener('animationend', gone, { once: true });
   }
 
-  /** 走到一步。 @param {string} step @param {1|-1} dir */
+  /**
+   * 走到一步。等的东西过了时限（包没登记服务、读人格没回，`waits.js`）、读的时候出错的：还在这一步就出「加载失败」一屏，写原因，「重试」再走一遍这一步。
+   * @param {string} step @param {1|-1} dir
+   */
   async go(step, dir) {
+    try {
+      await this.walk(step, dir);
+    } catch (err) {
+      if (this.step !== step) return;
+      const why = /** @type {any} */ (err)?.message ?? String(err);
+      console.warn(`引导的「${step}」一步停住了：${why}`);
+      this.show(stalledScreen(this.t, why, () => this.go(step, dir)), dir);
+    }
+  }
+
+  /** 走到一步，画它那一屏（[`Guide.go`] 接住出的错）。 @param {string} step @param {1|-1} dir */
+  async walk(step, dir) {
     this.step = step;
     this.ctx.mascot?.busy?.(false, false);
     const host = { ready: () => this.sync(), mascot: this.ctx.mascot ?? null, panel: this.layer };
@@ -238,7 +253,7 @@ export class Guide {
       if (this.step !== step) return;
       const part = step === 'persona' ? personas.persona(this.kit, host)
         : step === 'theme' ? personas.theme(this.kit, host, this.ids.persona) : personas.preset(this.kit, host);
-      await part.load();
+      await within(part.load(), CORE_WAIT_MS, () => this.coreLate());
       if (this.step !== step) return;
       const screen = part.screen();
       this.show({
@@ -268,7 +283,8 @@ export class Guide {
       }
       this.show(profileScreen(this), dir);
     } else if (step === 'embed') {
-      // 再问一次（装没装、软件源里有没有，打开以后可能变了）：不出的跳过这一屏
+      // 再问一次（装没装、软件源里有没有，打开以后可能变了）：不出的跳过这一屏；问的时候转着等（有时限，`embedState`）
+      this.show({ title: '', body: h('p.wl-wait', icon('loader-circle')), next: null, kind: 'wait' }, dir);
       const got = await embedState(this.ctx.core);
       if (this.step !== step) return;
       this.embed = got;
@@ -279,6 +295,7 @@ export class Guide {
       this.show(embedScreen(this, got), dir);
     } else if (step === 'lan') {
       // 同上再问一次：不出的跳过（往回的接着回语义模型那一屏，它不出的再回预设）；卡片、密码的眼睛是设置包的，先等它
+      this.show({ title: '', body: h('p.wl-wait', icon('loader-circle')), next: null, kind: 'wait' }, dir);
       const [got] = await Promise.all([lanState(this.ctx), this.service('settings')]);
       if (this.step !== step) return;
       this.lan = got;
@@ -572,7 +589,8 @@ export class Guide {
   async complete() {
     if (this.completed) return;
     // 老核心上的成员写不了配置（Y-2下下上）：走没走过只记在这台设备上（`welcome.done`，照账号分开）
-    await this.ctx.core.request('config.set', { layer: 'system', changes: [{ key: 'ui.welcomed', value: true }] });
+    // 有时限（miyu-agent/miyu#115）：一直不回的，完成那一屏照「保存失败」写原因，人能再点
+    await within(this.ctx.core.request('config.set', { layer: 'system', changes: [{ key: 'ui.welcomed', value: true }] }), CORE_WAIT_MS, () => this.coreLate());
     this.ctx.storage.set(STEP_KEY, null);
     this.ctx.storage.set(DONE_KEY, true);
     this.completed = true;

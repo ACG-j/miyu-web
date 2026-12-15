@@ -7,6 +7,7 @@
 
 import { h, icon, replace } from '../../../src/lib/dom.js';
 import { logoEl } from '../../../src/lib/logo.js';
+import { within } from '../../../src/lib/within.js';
 import { secretName, providerName } from '../model.js';
 import { select } from '../rows.js';
 import { providerRows, mineRows, usableIds, testParams, setupChanges, noPools, modelOrder, filterNames, failureOf, failActions, validUrl, cleanUrl, customId, customIdProblem } from './logic.js';
@@ -39,17 +40,6 @@ const SEARCH_LIMIT = 50;
  *   宿主：画一屏（`dir` 是往前还是往回）、主按钮能不能点变了、接好了；下拉菜单开在哪一层上；照原来那张表手动填（设置页有）；
  *   吉祥物（有的话）
  */
-
-/**
- * 等一个请求最多 `ms` 毫秒：过了还没回的当拒了（原因是 `why()` 那一句），晚到的回应不要了。
- * @template T @param {Promise<T>} p @param {number} ms @param {() => string} why @returns {Promise<T>}
- */
-function within(p, ms, why) {
-  /** @type {ReturnType<typeof setTimeout>|undefined} */
-  let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(why())), ms); });
-  return /** @type {Promise<T>} */ (Promise.race([p, late]).finally(() => clearTimeout(timer)));
-}
 
 /** 不换模型直接过：主对话现在用的那一个（`<编号>/<模型>`）。 @param {string} chat @returns {Done} */
 const keptChat = (chat) => {

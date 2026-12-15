@@ -129,7 +129,17 @@
       "skip": "跳过",
       "where": "STAGE {at}/{total}",
       "to_light": "切换到浅色",
-      "to_dark": "切换到深色"
+      "to_dark": "切换到深色",
+      "retry": "重试",
+      "stalled": {
+        "title": "加载失败",
+        "service": "「{name}」{seconds} 秒内未加载完成",
+        "services": {
+          "settings": "设置",
+          "personas": "人格和预设"
+        },
+        "core": "核心 {seconds} 秒内未响应"
+      }
     },
     "en": {
       "steps": {
@@ -205,7 +215,17 @@
       "skip": "Skip",
       "where": "STAGE {at}/{total}",
       "to_light": "Switch to light",
-      "to_dark": "Switch to dark"
+      "to_dark": "Switch to dark",
+      "retry": "Retry",
+      "stalled": {
+        "title": "Loading failed",
+        "service": "\"{name}\" did not finish loading within {seconds} seconds",
+        "services": {
+          "settings": "Settings",
+          "personas": "Personas and presets"
+        },
+        "core": "The core did not respond within {seconds} seconds"
+      }
     },
     "ja": {
       "steps": {
@@ -281,7 +301,17 @@
       "skip": "スキップ",
       "where": "STAGE {at}/{total}",
       "to_light": "ライトに切り替え",
-      "to_dark": "ダークに切り替え"
+      "to_dark": "ダークに切り替え",
+      "retry": "再試行",
+      "stalled": {
+        "title": "読み込みに失敗しました",
+        "service": "「{name}」が {seconds} 秒以内に読み込まれませんでした",
+        "services": {
+          "settings": "設定",
+          "personas": "人格とプリセット"
+        },
+        "core": "コアが {seconds} 秒以内に応答しませんでした"
+      }
     }
   }
 }

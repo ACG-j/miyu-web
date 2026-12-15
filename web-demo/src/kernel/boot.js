@@ -47,6 +47,7 @@ import { usePackageLogos } from '../lib/logo.js';
 import { KERNEL_SERVICES } from './services.js';
 import { followRunStatus } from './run-status.js';
 import { mountSigninSkin } from './signin-skin.js';
+import { slowNotice } from './slow.js';
 
 /** 页面开在这台机器上的地址（改访问密码不要当前密码）：同核心认本机的一样，127.x 整段、localhost、::1 */
 const onLoopback = (/** @type {string} */ host) => host === 'localhost' || host === '[::1]' || host === '::1' || /^127\.\d+\.\d+\.\d+$/.test(host);
@@ -102,6 +103,8 @@ export async function boot(root) {
   }, res.layout.reconnect_ms);
   // 刚在「设置访问密码」一屏设好的：那一屏留着，等页面起好换掉（2026-10-23 项目主人：原来先清成一片空白，像刷新了一下）
   if (!setup) root.replaceChildren();
+  // 握手以后读核心的几样（界面语言、给人看的字、会话列表的订阅）：过了时限还没读完的，页面正中写一句、给「重新载入」，照样接着等（`slow.js`，miyu-agent/miyu#115）
+  const slow = slowNotice(root, () => location.reload());
   // 头像（核心 AV-1，只有主人那一张）：版本和这台浏览器记着的不一样的取一次、缩成小图记下（「输入访问密码」那一屏、「访问」页照它画），不等它
   const avatar = /** @type {any} */ (host).avatar ?? null;
   if (avatar) avatar.sync(typeof hello?.avatar === 'string' ? hello.avatar : null, () => conn.request('account.avatar', {})).catch(() => {});
@@ -169,6 +172,7 @@ export async function boot(root) {
   conn.onPrefixAsk = (data) => askPrefix(data);
   const store = new Store(conn);
   await store.boot();
+  slow.done();
   // 断了又连上了（核心重启过）：重新握手，读进来了的会话重新订阅、补上漏掉的，断着时别处开的会话接上
   conn.onReopen(() => {
     conn.request('hello', { ...greeting, ...(host.credential() ?? {}) })

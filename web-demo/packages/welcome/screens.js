@@ -5,6 +5,8 @@
 import { h, icon, replace } from '../../src/lib/dom.js';
 import { bytes } from '../../src/lib/format.js';
 import { glyphArt } from './glyphs.js';
+import { CORE_WAIT_MS, PREVIEW_WAIT_MS } from './waits.js';
+import { within } from '../../src/lib/within.js';
 
 /** 这台设备上记一笔走到哪一步（换了界面语言要重载页面，重载完接着走） */
 export const STEP_KEY = 'welcome.step';
@@ -174,13 +176,14 @@ export const EMBED_KEY = 'models.embedding';
  * - 没装：`package.install {"source": "embed", "preview": true}` 看一眼，交 `{installed: false, size}`（要下的字节数，照回应的 `download`）；
  *   连不上软件源（`source_unreachable`）的大小交 `null`，这一屏照样出，点「是」装的时候照核心的原话说装不上；
  * - 旧核心没有这一项、软件源里没有、没有本机能用的文件、旧核心不认 `source` 的：交 `null`，这一屏跳过。
+ * - 有时限（miyu-agent/miyu#115，`waits.js`）：配置清单 `CORE_WAIT_MS` 不回的当没有这一项；看一眼软件源 `PREVIEW_WAIT_MS` 不回的当连不上软件源。
  * @param {any} core
  * @returns {Promise<{installed: true}|{installed: false, size: number|null}|null>}
  */
 export async function embedState(core) {
   let item;
   try {
-    const schema = await core.request('config.schema', { keys: [EMBED_KEY] });
+    const schema = await within(core.request('config.schema', { keys: [EMBED_KEY] }), CORE_WAIT_MS, () => 'config.schema timed out');
     item = schema?.items?.find((/** @type {any} */ i) => i.key === EMBED_KEY);
   } catch {
     return null;
@@ -189,10 +192,12 @@ export async function embedState(core) {
   if (!local) return null;
   if (local.available !== false) return { installed: true };
   try {
-    const got = await core.request('package.install', { source: EMBED_PACKAGE, preview: true });
+    const got = await within(core.request('package.install', { source: EMBED_PACKAGE, preview: true }), PREVIEW_WAIT_MS, () => 'package.install preview timed out');
     return { installed: false, size: typeof got?.download === 'number' ? got.download : null };
   } catch (err) {
-    return /** @type {any} */ (err)?.reason === 'source_unreachable' ? { installed: false, size: null } : null;
+    // 看一眼软件源到时限的照连不上软件源办（这一屏照样出，点「是」装的时候照核心的原话说装不上）
+    const reason = /** @type {any} */ (err)?.reason;
+    return reason === 'source_unreachable' || reason === 'timeout' ? { installed: false, size: null } : null;
   }
 }
 

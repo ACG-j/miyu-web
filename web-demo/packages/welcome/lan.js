@@ -6,6 +6,8 @@
 //! 选「不开放」的直接到完成（以后从托盘、设置里还能开）。
 
 import { h, icon, replace } from '../../src/lib/dom.js';
+import { CORE_WAIT_MS } from './waits.js';
+import { within } from '../../src/lib/within.js';
 
 /** 听哪个地址（网页软件的配置项） */
 export const LISTEN_KEY = 'web.listen';
@@ -20,7 +22,8 @@ const ANY = '0.0.0.0';
 export async function lanState(ctx) {
   if (!ctx.host?.listen?.relisten) return false;
   try {
-    const schema = await ctx.core.request('config.schema', { keys: [LISTEN_KEY] });
+    // 有时限（miyu-agent/miyu#115）：一直不回的当网页软件没装，这一屏不出
+    const schema = await within(ctx.core.request('config.schema', { keys: [LISTEN_KEY] }), CORE_WAIT_MS, () => 'config.schema timed out');
     return !!schema?.items?.some((/** @type {any} */ i) => i.key === LISTEN_KEY);
   } catch {
     return false;

@@ -3,11 +3,12 @@
 //! 核心没有这一项（旧核心）的不出。换了界面语言重载过页面的，接着从记着的那一步走（`welcome.step`，读了就删：中途关了页面下次从头来）。
 //! 这个包排在对话页（`app`）前面加载：一起来就盖一层底色、吉祥物先藏着，读到 `ui.welcomed` 再定是开引导还是揭掉（2026-10-10 项目主人：
 //! 刚打开时会先露一下空会话、吉祥物）。这台设备记着「走过了」（`welcome.done`）的照样盖：核心可能说没走过（别处重置过、测引导），
-//! 读到走过了当场揭掉、不淡出；没记着的淡出。
+//! 读到走过了当场揭掉、不淡出；没记着的淡出。读「走没走过」有时限（`waits.js`）：核心一直不回的到时限先揭掉，晚到的说没走过照样开引导。
 
 import { Guide } from './guide.js';
 import { STEP_KEY, DONE_KEY } from './screens.js';
 import { markWelcome } from './mark.js';
+import { CORE_WAIT_MS, whenWelcomed } from './waits.js';
 
 /** @param {any} ctx */
 export function apply(ctx) {
@@ -40,28 +41,24 @@ export function apply(ctx) {
       markWelcome();
     }, 220);
   };
-  const start = async () => {
-    let got;
-    try {
-      got = await ctx.core.request('config.get', { keys: ['ui.welcomed'] });
-    } catch {
-      uncover();
-      return;
-    }
-    const value = got?.items?.['ui.welcomed']?.value;
-    if (value !== false) {
+  let gone = false;
+  // 读「走没走过」有时限（`waits.js`，miyu-agent/miyu#115）：到时限先揭掉底色，晚到的说没走过照样开引导
+  whenWelcomed(ctx.core, CORE_WAIT_MS, {
+    skip: (value) => {
       if (value === true) ctx.storage.set(DONE_KEY, true);
       uncover();
-      return;
-    }
-    const step = ctx.storage.get(STEP_KEY, null);
-    ctx.storage.set(STEP_KEY, null);
-    guide = new Guide(ctx, () => uncover(true), release);
-    // 设了账号进来的（「账号」是第一步）不再出欢迎页，从界面语言起
-    guide.open(typeof step === 'string' ? step : ctx.host?.signedUp ? 'language' : 'hello');
-  };
-  start();
+    },
+    open: () => {
+      if (gone || guide) return;
+      const step = ctx.storage.get(STEP_KEY, null);
+      ctx.storage.set(STEP_KEY, null);
+      guide = new Guide(ctx, () => uncover(true), release);
+      // 设了账号进来的（「账号」是第一步）不再出欢迎页，从界面语言起
+      guide.open(typeof step === 'string' ? step : ctx.host?.signedUp ? 'language' : 'hello');
+    },
+  });
   ctx.effect(() => () => {
+    gone = true;
     guide?.close();
     cover.remove();
     release();
