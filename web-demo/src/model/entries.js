@@ -53,6 +53,10 @@ export function itemsOf(entries, status, opts = {}) {
   const shown = entries.filter((e) => !e.hidden && !e.withdrawn);
   const byId = new Map(shown.map((e) => [e.id, e]));
   const jobs = jobsOf(entries, status);
+  // 每一轮问的是哪家供应商（收尾那一条、换模型那一条的 `endpoint`；还在跑的照会话状态）：思考那一步照它认是不是 Responses 的摘要（`words.js` 的 `thoughtTitle`）
+  const endpoints = new Map();
+  for (const e of entries) if (e.turn != null && typeof e.endpoint === 'string' && e.endpoint) endpoints.set(e.turn, e.endpoint);
+  const live = status?.model?.endpoint ?? null;
   const items = [];
   const queued = [];
   /** 每一轮来过她的条目（不是你的话）：开轮的那一句、三个球照它 */
@@ -125,7 +129,7 @@ export function itemsOf(entries, status, opts = {}) {
       }
       case 'group':
         spoke.add(e.turn);
-        items.push(segmentOf(e, byId, jobs), ...cancelledApprovals(e, byId), ...shownItems(e, byId));
+        items.push(segmentOf(e, byId, jobs, endpoints.get(e.turn) ?? live), ...cancelledApprovals(e, byId), ...shownItems(e, byId));
         break;
       case 'end':
         items.push(endItem(e, status));
@@ -272,7 +276,7 @@ function markOpeners(items) {
  * 时间线的一段：照它的 `steps` 找出每一步（`thought`、`tool`），换成 `ui/steps.js` 画的那一种；收起那一行照核心给的。
  * @param {any} g @param {Map<string, any>} byId
  */
-function segmentOf(g, byId, jobs = null) {
+function segmentOf(g, byId, jobs = null, endpoint = null) {
   const en = res.language?.summary === 'en';
   const parts = (en ? g.summary_en : g.summary) ?? g.summary ?? [];
   return {
@@ -280,20 +284,21 @@ function segmentOf(g, byId, jobs = null) {
     key: g.id,
     turn: g.turn ?? null,
     finished: !g.open,
-    steps: (g.steps ?? []).map((/** @type {string} */ id) => byId.get(id)).filter(Boolean).map((/** @type {any} */ e) => stepOf(e, jobs)),
+    steps: (g.steps ?? []).map((/** @type {string} */ id) => byId.get(id)).filter(Boolean).map((/** @type {any} */ e) => stepOf(e, jobs, endpoint)),
     summary: { failed: !!g.failed, spans: parts.map((/** @type {any} */ p) => ({ text: p.text, tone: p.tone ?? 'base' })) },
   };
 }
 
 /**
  * 一步：思考、工具。`jobs` 给了的，派子代理那一步带上它是这个会话第几个派出去的子代理（`agentN`，没起名字的写「子代理 N」，同右栏）
- * @param {any} e @param {Map<string, {n?: number|null}>|null} [jobs]
+ * @param {any} e @param {Map<string, {n?: number|null}>|null} [jobs] @param {string|null} [endpoint] 这一轮问的供应商
  */
-export function stepOf(e, jobs = null) {
+export function stepOf(e, jobs = null, endpoint = null) {
   const start = e.at ? Date.parse(e.at) : null;
   if (e.kind === 'thought') {
     const end = !e.open && start != null && e.took_ms != null ? start + e.took_ms : null;
-    return { key: e.id, kind: 'thought', text: e.text ?? '', state: e.open ? 'thinking' : 'done', start, end };
+    // `endpoint`：这一轮问的供应商，认思考摘要的标题用
+    return { key: e.id, kind: 'thought', text: e.text ?? '', state: e.open ? 'thinking' : 'done', start, end, endpoint };
   }
   const done = !RUNNING.has(e.state);
   let parsed = null;

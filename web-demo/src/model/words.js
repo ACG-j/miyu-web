@@ -68,12 +68,15 @@ export const failed = (step) => step.kind === 'tool' && (step.status === 'error'
 export function row(step) {
   const base = { subject: null, mono: false, said: null, took: null, timer: null, failed: false, diff: null };
   if (step.kind === 'thought') {
+    // 思考摘要带了标题的（Responses 的 reasoning summary 等，每段打头单独一行 `**标题**`）：名字写最新那一段的标题，长了照对象截
+    const title = thoughtTitle(step);
+    const named = title ? { name: title, titled: true } : null;
     if (step.state === 'thinking') {
-      return { ...base, icon: 'atom', name: t('timeline.thinking'), timer: step.start != null ? { since: step.start, format: 'secs' } : null };
+      return { ...base, icon: 'atom', name: t('timeline.thinking'), ...named, timer: step.start != null ? { since: step.start, format: 'secs' } : null };
     }
     // 读回来的历史不知道想了多久：不写用时（蓝图「时间线的数」第 4 条；旧版也不写）
     const took = step.start != null && step.end != null ? `${((step.end - step.start) / 1000).toFixed(1)}s` : null;
-    return { ...base, icon: 'atom', name: t('timeline.thought'), took };
+    return { ...base, icon: 'atom', name: t('timeline.thought'), ...named, took };
   }
   // 标题那一句核心给（9-8）；没给的（不该有）照显示名写
   return titled(step, kindOf(step.name), base);
@@ -146,7 +149,10 @@ export function peek(step) {
   // 只看末尾那一截（够写满还富余）：想得长的，不必每来一段字就把全文扫一遍（蓝图「性能」）
   const room0 = res.timeline.peek_chars;
   const raw = step.kind === 'thought' ? step.text : '';
-  const text = plainMarkdown(raw.length > room0 * 4 ? raw.slice(-room0 * 4) : raw).replace(/\s+/g, ' ').trim();
+  // 一段一句的摘要：每一段都是标题，名字那一格已经写了最新的，这里不再接
+  if (step.kind === 'thought' && summarized(step) && lastPart(raw) && !raw.includes('**')) return '';
+  // 标题已经写在名字那一格：这一小段里不再带（还没写完的半截标题也不带）
+  const text = plainMarkdown(withoutTitles(raw.length > room0 * 4 ? raw.slice(-room0 * 4) : raw)).replace(/\s+/g, ' ').trim();
   const room = res.timeline.peek_chars;
   if (text.length <= room) return text;
   const from = text.length - room + 1;
@@ -409,4 +415,75 @@ function pretty(step, skip = []) {
   if (v == null) return step.args.trim();
   if (typeof v !== 'object' || Array.isArray(v)) return JSON.stringify(v, null, 2);
   return Object.entries(v).filter(([k]) => !skip.includes(k)).map(([k, raw]) => `${k}: ${raw == null ? '' : typeof raw === 'object' ? JSON.stringify(raw) : String(raw)}`).join('\n');
+}
+
+/**
+ * 思考摘要里的标题行（OpenAI Responses 的 reasoning summary，有的 Anthropic 中转同样）：单独成一行的整行加粗 `**标题**`，前面是开头或空行，
+ * 后面是换行或末尾。句子里的加粗不算。`$1` 是标题。
+ */
+const TITLE_LINE = /(?:^|\n[ \t]*\n)[ \t]*\*\*([^*\n]{1,120})\*\*[ \t]*(?=\n|$)/g;
+/** 末尾还没写完的那半截标题（`**Plann`）：先不画 */
+const OPEN_TITLE = /(?:^|\n)[ \t]*\*\*[^*\n]*\*?$/;
+
+/** 供应商编号 → 驱动（`model.list` 的 `providers[].driver`，`setProviderDrivers` 写）：认哪一轮的思考是 Responses 的摘要 */
+const drivers = /** @type {Map<string, string>} */ (new Map());
+
+/**
+ * 记下每家供应商用什么驱动（拿到 `model.list` 时调）。
+ * @param {any} list `model.list` 的回应
+ */
+export function setProviderDrivers(list) {
+  drivers.clear();
+  for (const p of Array.isArray(list?.providers) ? list.providers : []) {
+    if (typeof p?.id === 'string' && typeof p?.driver === 'string') drivers.set(p.id, p.driver);
+  }
+}
+
+/**
+ * 这一步的思考是不是 OpenAI Responses 的摘要：核心把每一段摘要（summary part）用空行接起来，有的模型（muse-ember 这类）一段只有一句
+ * 标题式的话、不带 `**`。
+ * @param {{endpoint?: string|null}} step
+ */
+function summarized(step) {
+  return !!step.endpoint && drivers.get(step.endpoint) === 'openai-responses';
+}
+
+/** 一段一句的摘要（不带 `**` 的那种）：最后一段就是现在的标题；一段里有几行、太长的不算。 @param {string} text */
+function lastPart(text) {
+  const parts = text.split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
+  const last = parts.at(-1);
+  return last && !last.includes('\n') && last.length <= 200 ? last.replace(/^\*\*|\*\*$/g, '') : null;
+}
+
+/** 每一步认到哪、最后一个标题是什么：流式的字只往后长，每次只扫新来的那一截（不每来一段字就把全文扫一遍；蓝图「性能」） */
+const titles = /** @type {Map<string, {len: number, head: string, title: string|null}>} */ (new Map());
+
+/**
+ * 思考那一步现在的标题：最后一个标题行；没有的是 `null`。
+ * @param {{key: string, text: string, endpoint?: string|null}} step
+ * @returns {string|null}
+ */
+export function thoughtTitle(step) {
+  const text = step.text ?? '';
+  // Responses 的摘要：先照 `**标题**` 认，没有的一段一句，最后一段就是标题
+  if (summarized(step) && !/(?:^|\n)[ \t]*\*\*[^*\n]+\*\*[ \t]*(?:\n|$)/.test(text)) return lastPart(text);
+  let seen = titles.get(step.key);
+  // 字不是接着上一次的（换了会话、改写了）：从头认
+  if (!seen || text.length < seen.len || !text.startsWith(seen.head)) seen = { len: 0, head: '', title: null };
+  // 从上一次认到的地方往回退一截再认：标题行可能横跨两次来的字
+  const from = Math.max(0, seen.len - 160);
+  let title = seen.title;
+  for (const m of text.slice(from).matchAll(TITLE_LINE)) {
+    // 退回去的那一截里头一个可能不是真的行首：只认从开头起的，或者前面带着空行的
+    if (from > 0 && m.index === 0 && !m[0].startsWith('\n')) continue;
+    title = m[1].trim();
+  }
+  if (titles.size > 400) titles.clear();
+  titles.set(step.key, { len: text.length, head: text.slice(0, 32), title });
+  return title;
+}
+
+/** 去掉标题行（和末尾还没写完的半截标题），收着时那一小段用。 @param {string} text */
+export function withoutTitles(text) {
+  return text.replace(TITLE_LINE, (m) => (m.startsWith('\n') ? '\n\n' : '')).replace(OPEN_TITLE, '');
 }

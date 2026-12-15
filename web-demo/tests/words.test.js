@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRes, ms } from './support.js';
 import { res } from '../src/util/res.js';
-import { row, peek, messagePeek, thinkingTail, plainMarkdown, rollStart, commandLines, details, quiet, keepsHead } from '../src/model/words.js';
+import { row, peek, messagePeek, thinkingTail, plainMarkdown, rollStart, commandLines, details, quiet, keepsHead, thoughtTitle } from '../src/model/words.js';
 
 loadRes();
 
@@ -361,4 +361,29 @@ test('DeepSeek 自己跑的搜索、读网页（核心 DSR-4 的 `deepseek_web_s
   const page = row(stepOf(entry('deepseek_read_url', { type: 'open_page', url: 'https://blog.rust-lang.org/' }, { name: '抓取网页', object: 'https://blog.rust-lang.org/', via: 'DeepSeek' })));
   assert.deepEqual([page.name, page.subject], ['抓取网页（DeepSeek）', 'https://blog.rust-lang.org/']);
   assert.ok(![search.name, page.name].some((n) => n.includes('deepseek_')));
+});
+
+test('思考摘要的标题（Responses 的 reasoning summary：每段打头单独一行 `**标题**`）：名字写最新那一段的，收着时那一小段不带标题', () => {
+  const text = '**Planning the search**\n\nI need to look at the files first.\n\n**Checking file sizes**\n\nNow the sizes.';
+  const done = row(thought(text, 0, 2000, { key: 't-sum' }));
+  assert.deepEqual([done.name, done.titled, done.took], ['Checking file sizes', true, '2.0s']);
+  const busy = row(thought(text, 0, null, { key: 't-sum-live', state: 'thinking' }));
+  assert.deepEqual([busy.name, busy.titled, !!busy.timer], ['Checking file sizes', true, true], '在想的照样走表，名字换成标题');
+  const p = peek(thought(text, null, null, { key: 't-sum-peek' }));
+  assert.ok(!p.includes('Planning') && !p.includes('Checking') && p.endsWith('Now the sizes.'), p);
+});
+
+test('思考标题：句子里的加粗、没写完的半截都不算；流式长出来的照新来的那一截认', () => {
+  assert.equal(thoughtTitle({ key: 't-inline', text: 'I think **this** matters.' }), null, '句子里的加粗');
+  assert.equal(row(thought('I think **this** matters.', null, null, { key: 't-inline2' })).name, '已思考');
+  const half = '**Plan**\n\nfirst part\n\n**Check';
+  assert.equal(thoughtTitle({ key: 't-half', text: half }), 'Plan', '半截的还不是标题');
+  assert.ok(!peek(thought(half, null, null, { key: 't-half2' })).includes('Check'), '半截的标题不进那一小段');
+  // 同一步的字一截截长：标题跟着换
+  const key = 't-grow';
+  assert.equal(thoughtTitle({ key, text: '**First**\n\nsome' }), 'First');
+  assert.equal(thoughtTitle({ key, text: '**First**\n\nsome words\n\n**Sec' }), 'First');
+  assert.equal(thoughtTitle({ key, text: '**First**\n\nsome words\n\n**Second**\n\nmore' }), 'Second');
+  // 换了一段字（不是接着长的）：从头认
+  assert.equal(thoughtTitle({ key, text: 'plain thinking, no titles' }), null);
 });

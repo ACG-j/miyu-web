@@ -157,6 +157,8 @@ export class StepView {
     }
     const tail = /** @type {HTMLElement} */ (this.peek?.firstChild);
     tail.textContent = peek(step);
+    // 没有那一小段的（一段一句的思考摘要，标题已经写在名字那一格）：前面的「·」也不画
+    this.el.classList.toggle('is-peekless', !tail.textContent);
     // 放不下时从右往左推、左边淡出（照旧版 setReasoningPeek）。量宽要排版：一帧最多量一次（2026-11-30 量出来回答时每来一段字就量一次）
     if (!this.peekFrame) {
       this.peekFrame = requestAnimationFrame(() => {

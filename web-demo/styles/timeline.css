@@ -171,6 +171,7 @@
 .tl-peek-dot { display: none; flex: none; color: var(--tl-soft); font: 400 calc(11px * var(--text-scale)) var(--font-ui); }
 .tl-step.is-thought:not(.is-open) .tl-peek-dot { display: inline; }
 .tl-step.is-thought.is-rolling .tl-peek-dot { display: none; }
+.tl-step.is-thought.is-peekless .tl-peek-dot, .tl-step.is-thought.is-peekless .tl-peek { display: none; }
 .tl-subject { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--tl-soft); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .tl-subject.is-mono { font: 400 calc(11px * var(--text-scale)) var(--font-mono); }
 .tl-said { flex: none; color: var(--tl-soft); font-size: calc(11px * var(--text-scale)); font-weight: 400; white-space: nowrap; }
