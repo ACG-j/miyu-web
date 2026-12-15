@@ -82,6 +82,8 @@ export function apply(ctx) {
   const meter = (level) => mic.style.setProperty('--voice-level', String(Math.min(1, Math.sqrt(Math.max(0, level) * 8))));
   const start = async () => {
     if (rec || busy) return;
+    // 朗读着的先停（issue #105：原来接着念、被录进去）：在提示音之前，自动朗读、点的朗读一样；没在念的 `hush` 什么都不做
+    hush();
     const r = new Recorder({
       threshold: ctx.config.threshold,
       quiet: ctx.config.silence_ms,
