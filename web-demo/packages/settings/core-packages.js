@@ -18,7 +18,7 @@ import { openPage, probeSites } from './backstage.js';
 import { serverRow } from './mcp-servers.js';
 import { stateText, failed, runAction } from './extensions.js';
 import { pkgFace } from './logos.js';
-import { drawPackages } from './packages.js';
+import { drawPackages, ownBlock } from './packages.js';
 import { accessTags, ACCESS_MAX } from './market-model.js';
 import { followEnabled, ownSettings } from './pkg-enabled.js';
 import { matchPackages, hitLine } from './pkg-hits.js';
@@ -300,7 +300,8 @@ function switchFor(dialog, p) {
  * 来源照 `from`：出厂、官方软件源、社区软件源、本地，不照 `source`（那是装时的本机路径）；作者照 `author`；状态只写要留意的，红字是程序不在、依赖缺了），
  * 再一行上游仓库的地址（`upstream`，https 的才画成链接，新标签页开；2026-10-19 项目主人：每个软件包的页面都要有上游仓库地址），右边开关（必需的写「必需」）；
  * 再一行动作：打开页面（有后台页的；有自己网页的点了在新标签页开它）、重启（在跑的扩展、带 MCP 服务的包）、停止 / 启动（开着的扩展：只停、只起进程，核心 EX-9）、查看输出（停下的扩展）、卸载（点两下）。功能、权限不再列。
- * 下面：要批准权限的那一块（开的那一下还有没批的）、停下的扩展的输出、带的 MCP 服务；没有自己网页的再接它的设置项（有自己网页的，设置在它自己的网页里）。
+ * 下面：要批准权限的那一块（开的那一下还有没批的）、停下的扩展的输出；包自己画的一块（挂载位 `settings.package`，开着的、挂了的才有，issue #109）、
+ * 带的 MCP 服务；没有自己网页的再接它的设置项（有自己网页的，设置在它自己的网页里）。
  * @param {any} dialog @param {string} id
  */
 function infoPage(dialog, id) {
@@ -311,8 +312,12 @@ function infoPage(dialog, id) {
   const site = !!dialog.sites?.get(id);
   // 有自己网页的，设置在它自己的网页里，这里不接
   const row = (/** @type {any} */ item) => coreRow(dialog, item, { mark: true });
+  // 包自己画的一块（挂载位 `settings.package`，同纯网页包的设置页，issue #109）：停着的不画；它管着的几项不再单列，
+  // `keys` 写包里的名字（`mode`）、全名（`demo.mode`）都认
+  const own = p.enabled === false ? { node: null, keys: [] } : ownBlock(dialog, id);
+  const owned = (/** @type {any} */ item) => own.keys.some((k) => item.key === k || item.key === `${id}.${k}`);
   const groups = (site ? [] : settingGroups(dialog, id))
-    .map((x) => ({ name: x.name, rows: x.items.map(row).filter(Boolean) }))
+    .map((x) => ({ name: x.name, rows: x.items.filter((i) => !owned(i)).map(row).filter(Boolean) }))
     .filter((x) => x.rows.length);
   const ext = dialog.extensions;
   const head = dialog.extensions.entries.has(id)
@@ -321,6 +326,7 @@ function infoPage(dialog, id) {
     : infoCard(dialog, p, null);
   return [
     head,
+    own.node,
     missing ? null : mcpGroup(dialog, p),
     webPartBlock(dialog, p),
     ...groups.map((/** @type {any} */ x) => groupBlock(x.name, x.rows)),

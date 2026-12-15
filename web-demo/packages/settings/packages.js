@@ -100,11 +100,11 @@ function webPackagePage(dialog, id) {
 
 /**
  * 包自己画的一块（挂载位 `settings.package`，键是包编号；蓝图「设置页」第 13 条）：画在「启用」那一行下面，它管着的几项（`keys`）不再单列；
- * 停着的包、没挂的没有；画的时候出错的写原因。
+ * 停着的包、没挂的没有；画的时候出错的写原因。纯网页包的设置页、带程序的包的信息页（`core-packages.js`，issue #109）都用它。
  * @param {any} dialog @param {string} id
  * @returns {{node: Node|null, keys: string[]}}
  */
-function ownBlock(dialog, id) {
+export function ownBlock(dialog, id) {
   const ctx = dialog.ctx;
   const entry = ctx.slots.pick('settings.package', id);
   if (!entry) return { node: null, keys: [] };
