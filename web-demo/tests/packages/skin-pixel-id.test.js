@@ -48,3 +48,15 @@ test('根上写着像素风的编号时，引导判成像素关卡；没写、�
     /** @type {any} */ (globalThis).document = was;
   }
 });
+
+/** 黑白那一套才有的：剪影、完成页的反色标题 `screens.js` 照 `pixel()` 只在黑白里建；左上角标志 `wl-mark` 在 `wl-brand` 里面，跟着它藏 */
+const BW_ONLY = new Set(['wl-glyphs', 'wl-done-mark', 'wl-mark']);
+
+test('黑白那一套给样式的引导元素，像素那一套也管（画或者藏），不在像素关卡里漏成没样式的字', () => {
+  const lead = ':root:not([data-skin="pixel"])';
+  const bw = new Set([...read('packages/welcome/style.css').matchAll(/^:root:not\(\[data-skin="pixel"\]\)[^{]*/gm)]
+    .flatMap((m) => [...m[0].slice(lead.length).matchAll(/\.(wl-[a-z0-9-]+)/g)].map((c) => c[1])));
+  const px = new Set([...read('packages/welcome/pixel.css').matchAll(/\.(wl-[a-z0-9-]+)/g)].map((c) => c[1]));
+  const missing = [...bw].filter((c) => !px.has(c) && !BW_ONLY.has(c));
+  assert.deepEqual(missing, []);
+});

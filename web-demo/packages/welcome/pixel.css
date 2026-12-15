@@ -45,6 +45,8 @@
 /* 顶上关卡：「STAGE 3/7」，下面一排小方格 */
 :root[data-skin="pixel"] .wl-head { display: grid; justify-items: center; gap: calc(8px * var(--space)); margin-bottom: calc(26px * var(--space)); }
 :root[data-skin="pixel"] .wl-head[hidden] { display: none; }
+/* 左上角的标志和「miyu」是黑白那一套的（style.css），像素关卡里不出：原来漏成左上角一行没样式的小字 */
+:root[data-skin="pixel"] .wl-brand { display: none; }
 :root[data-skin="pixel"] .wl-where { margin: 0; color: var(--px-dim); font: calc(9px * var(--text-scale))/1 var(--px-font); letter-spacing: 0.04em; text-align: center; }
 :root[data-skin="pixel"] .wl-steps { display: flex; gap: calc(4px * var(--space)); margin: 0; padding: 0; list-style: none; }
 :root[data-skin="pixel"] .wl-steps li { width: 12px; height: 12px; background: var(--px-edge); box-shadow: inset -2px -2px 0 var(--px-ground); }
