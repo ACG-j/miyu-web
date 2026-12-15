@@ -8,7 +8,6 @@
     { "id": "theme-wallpaper" },
     { "id": "skin" },
     { "id": "character" },
-    { "id": "skin-pixel", "disabled": true },
     { "id": "welcome" },
     { "id": "timeline-default" },
     { "id": "timeline-plain", "disabled": true },

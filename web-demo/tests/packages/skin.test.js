@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { cleanIcons, packProblem, scopeProblems, translate, valuesOf, vocabulary } from '../../packages/skin/model.js';
-import { tokens as pixel } from '../../packages/skin-pixel/index.js';
 
 const at = (/** @type {string} */ p) => new URL(`../../${p}`, import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(at(p), 'utf8');
@@ -148,19 +147,6 @@ test('部件名：每个都有说明、选择器里的类在样式里真有', ()
   }
 });
 
-test('像素风：变量都认、CSS 守规矩、用到的部件名都在、字和授权随包带着', () => {
-  assert.equal(packProblem({ id: 'pixel', tokens: pixel }, known), null);
-  const css = read('packages/skin-pixel/skin.css');
-  assert.deepEqual(scopeProblems(css, 'pixel'), []);
-  assert.deepEqual(translate(css, parts, 'http://h/packages/skin-pixel/skin.css').unknown, []);
-  for (const m of css.matchAll(/url\("([^"]+)"\)/g)) assert.ok(existsSync(at(`packages/skin-pixel/${m[1]}`)), m[1]);
-  assert.ok(existsSync(at('packages/skin-pixel/fonts/OFL-fusion-pixel.txt')));
-  // 颜色只用主题的变量：不写颜色字面量
-  for (const [name, v] of Object.entries(pixel)) {
-    for (const s of typeof v === 'string' ? [v] : [v.light, v.dark]) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(s), `${name}：${s}`);
-  }
-});
-
 test('皮肤的图标：只留画图用的图形和属性，href、style、事件、url() 都扔掉', () => {
   const got = cleanIcons({ icons: {
     ok: [['path', { d: 'M0 0h2v2h-2z', fill: 'currentColor' }]],
@@ -171,13 +157,6 @@ test('皮肤的图标：只留画图用的图形和属性，href、style、事�
   assert.deepEqual(got.icons.bad, [['path', { d: 'M0 0' }]]);
   assert.ok(!('No Name' in got.icons));
   assert.equal(got.dropped, 6);
-});
-
-test('像素风的图标：照界面的图标表一个不落，清理时一样都不扔', () => {
-  const all = JSON.parse(read('resources/lucide.json')).icons;
-  const px = JSON.parse(read('packages/skin-pixel/icons.json'));
-  assert.deepEqual(Object.keys(px.icons).sort(), Object.keys(all).sort());
-  assert.equal(cleanIcons(px).dropped, 0);
 });
 
 test('社区皮肤要的两个对外名字（2026-11-02）：变量表里有对话列宽 --chat-w，部件名里有框里那一排 composer.bar', () => {

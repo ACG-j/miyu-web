@@ -1,13 +1,12 @@
 // @ts-check
 //! 吉祥物去落脚点（软件包 `mascot`，蓝图 `web.md`「吉祥物」第 11 条）：跳过去扒住一道边、扒着不受重力、露多少、边没了掉下去；
-//! 跳上一段台面落在那里；戳、拍、看的姿势和碰那一块的那几下；你的话跟着对话滚不掉。主题包（像素风）的落脚点守规矩。
+//! 跳上一段台面落在那里；戳、拍、看的姿势和碰那一块的那几下；你的话跟着对话滚不掉。主题包加的点、挪的点守规矩。
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Body } from '../../packages/mascot/body.js';
 import { packProblem, vocabulary } from '../../packages/skin/model.js';
-import { tokens as pixel, anchors as pixelAnchors, anchorOffsets as pixelOffsets } from '../../packages/skin-pixel/index.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('packages/mascot/manifest.json'));
@@ -141,11 +140,13 @@ test('你的话跟着对话滚（stick）：一帧挪了几十像素也跟着下
   assert.equal(body.at?.ground, null, '挪多了掉');
 });
 
-test('像素风的落脚点：加的点、挪的点都认（皮肤包照落脚点表查）；挪的是有像素边的那几处', () => {
+test('主题包的落脚点：加的点、挪的点都认（皮肤包照落脚点表查）', () => {
+  // 样子照社区包 webui-theme-pixel（像素风，2026-12-15 拿出发行版）：加一种台面「回答里代码块的上边沿」，有像素边的几处往外挪 3px
   const known = vocabulary(read('styles/tokens.css'));
   const rules = { parts, ids: new Set(table.anchors.map((/** @type {any} */ a) => a.id)) };
-  assert.equal(packProblem({ id: 'pixel', tokens: pixel, anchors: pixelAnchors, anchorOffsets: pixelOffsets }, known, rules), null);
-  assert.deepEqual(pixelOffsets.composer, { dy: -3 });
+  const anchors = [{ id: 'pixel.code', part: 'code', kind: 'ground', edge: 'top', all: true, stick: true, inset: 12, layer: 'stage', dy: -3, zh: '回答里代码块的上边沿' }];
+  const anchorOffsets = { composer: { dy: -3 }, 'composer.floats': { dy: -3 }, 'model.menu': { dy: -3 }, 'message.user': { dy: -3 }, 'settings.top': { dy: -3 }, 'settings.left': { dx: -3 }, 'settings.right': { dx: 3 } };
+  assert.equal(packProblem({ id: 'pixel', tokens: { '--round': '0' }, anchors, anchorOffsets }, known, rules), null);
   assert.match(String(packProblem({ id: 'pixel', tokens: {}, anchorOffsets: { nope: { dy: 1 } } }, known, rules)), /nope/);
   assert.match(String(packProblem({ id: 'pixel', tokens: {}, anchors: [{ id: 'code', part: 'code', kind: 'ground', edge: 'top' }] }, known, rules)), /pixel\./);
 });

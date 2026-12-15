@@ -69,10 +69,9 @@ cargo xtask licenses
 
 | 资源 | 许可证 | 原文 |
 |---|---|---|
-| Lucide 图标（lucide-static 1.55.0，`web-demo/resources/lucide.json`、`lucide-all.json`；像素皮肤的图标 `web-demo/packages/skin-pixel/icons.json` 是按照它画到格子上的） | ISC（其中来自 Feather 的图标另带 MIT） | `web-demo/resources/LICENSE-lucide.txt` |
+| Lucide 图标（lucide-static 1.55.0，`web-demo/resources/lucide.json`、`lucide-all.json`） | ISC（其中来自 Feather 的图标另带 MIT） | `web-demo/resources/LICENSE-lucide.txt` |
 | Press Start 2P 字体（`web-demo/resources/fonts/press-start.ttf`，上游原版 v3.000，没有子集化，没有改名） | SIL OFL 1.1 | `web-demo/resources/fonts/OFL-press-start.txt` |
 | 站酷庆科黄油体（`web-demo/resources/fonts/zcool-qingke.woff2`） | SIL OFL 1.1 | `web-demo/resources/fonts/OFL-zcool-qingke.txt` |
-| 缝合像素字体 Fusion Pixel（`web-demo/packages/skin-pixel/fonts/fusion-pixel-12px.woff2`，包含方舟像素、Cubic 11、Galmuri） | SIL OFL 1.1 | `web-demo/packages/skin-pixel/fonts/OFL-fusion-pixel.txt`、`LICENSES/` |
 | Prism 1.29.0（`web-demo/vendor/prism/`） | MIT | `web-demo/vendor/prism/LICENSE` |
 | KaTeX 0.18.4 的代码（`web-demo/vendor/katex/katex.min.js`、`katex.min.css`） | MIT | `web-demo/vendor/katex/LICENSE` |
 | KaTeX 0.18.4 的字体（`web-demo/vendor/katex/fonts/*.woff2`，原样附带，保留 KaTeX_Main 等名字） | SIL OFL 1.1 | `web-demo/vendor/katex/fonts/OFL.txt` |

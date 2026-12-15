@@ -31,9 +31,9 @@ const STANDARD: [(&str, &str); 3] = [
 ];
 
 /// 网页包里带的第三方前端资源（README「许可证」那张表）：写在段前的说明、原文在仓库里的位置。
-const DATA: [(&str, &str); 12] = [
+const DATA: [(&str, &str); 8] = [
     (
-        "Lucide icons 1.55.0 (lucide-static; pages/resources/lucide.json, lucide-all.json, packages/skin-pixel/icons.json)",
+        "Lucide icons 1.55.0 (lucide-static; pages/resources/lucide.json, lucide-all.json)",
         "web-demo/resources/LICENSE-lucide.txt",
     ),
     (
@@ -43,22 +43,6 @@ const DATA: [(&str, &str); 12] = [
     (
         "ZCOOL QingKe HuangYou font (pages/resources/fonts/zcool-qingke.woff2)",
         "web-demo/resources/fonts/OFL-zcool-qingke.txt",
-    ),
-    (
-        "Fusion Pixel font 12px (pages/packages/skin-pixel/fonts/fusion-pixel-12px.woff2)",
-        "web-demo/packages/skin-pixel/fonts/OFL-fusion-pixel.txt",
-    ),
-    (
-        "Ark Pixel font, part of Fusion Pixel (pages/packages/skin-pixel/fonts/fusion-pixel-12px.woff2)",
-        "web-demo/packages/skin-pixel/fonts/LICENSES/ark-pixel.txt",
-    ),
-    (
-        "Cubic 11 font, part of Fusion Pixel (pages/packages/skin-pixel/fonts/fusion-pixel-12px.woff2)",
-        "web-demo/packages/skin-pixel/fonts/LICENSES/cubic-11.txt",
-    ),
-    (
-        "Galmuri font, part of Fusion Pixel (pages/packages/skin-pixel/fonts/fusion-pixel-12px.woff2)",
-        "web-demo/packages/skin-pixel/fonts/LICENSES/galmuri.txt",
     ),
     (
         "Prism 1.29.0 (pages/vendor/prism/)",

@@ -69,10 +69,9 @@ Content not written for this repository keeps its original license, and the AGPL
 
 | Resource | License | License text |
 |---|---|---|
-| Lucide icons (lucide-static 1.55.0, `web-demo/resources/lucide.json`, `lucide-all.json`; the pixel skin's icons `web-demo/packages/skin-pixel/icons.json` are redrawn on a grid from them) | ISC (the icons that come from Feather are also under MIT) | `web-demo/resources/LICENSE-lucide.txt` |
+| Lucide icons (lucide-static 1.55.0, `web-demo/resources/lucide.json`, `lucide-all.json`) | ISC (the icons that come from Feather are also under MIT) | `web-demo/resources/LICENSE-lucide.txt` |
 | Press Start 2P font (`web-demo/resources/fonts/press-start.ttf`, the original upstream v3.000, not subset and not renamed) | SIL OFL 1.1 | `web-demo/resources/fonts/OFL-press-start.txt` |
 | ZCOOL QingKe HuangYou (`web-demo/resources/fonts/zcool-qingke.woff2`) | SIL OFL 1.1 | `web-demo/resources/fonts/OFL-zcool-qingke.txt` |
-| Fusion Pixel font (`web-demo/packages/skin-pixel/fonts/fusion-pixel-12px.woff2`, which includes Ark Pixel, Cubic 11 and Galmuri) | SIL OFL 1.1 | `web-demo/packages/skin-pixel/fonts/OFL-fusion-pixel.txt`, `LICENSES/` |
 | Prism 1.29.0 (`web-demo/vendor/prism/`) | MIT | `web-demo/vendor/prism/LICENSE` |
 | KaTeX 0.18.4 code (`web-demo/vendor/katex/katex.min.js`, `katex.min.css`) | MIT | `web-demo/vendor/katex/LICENSE` |
 | KaTeX 0.18.4 fonts (`web-demo/vendor/katex/fonts/*.woff2`, included unchanged, keeping names such as KaTeX_Main) | SIL OFL 1.1 | `web-demo/vendor/katex/fonts/OFL.txt` |
