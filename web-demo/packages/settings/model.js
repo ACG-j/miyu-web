@@ -305,7 +305,7 @@ export const secretName = (id, now) => `${id}-${now.toString(36)}`.slice(0, 64);
  * 存一家供应商的表要发的 `config.set` 的 `changes`（蓝图「设置页」第 14 条）：显示名、地址、接口、密钥，每项带这一层读到的
  * `expect`；空着的显示名、地址是删掉（新建的不写），地址是 `null` 的不改（原来是环境变量引用、框空着）；密钥 `keep` 是不改。
  * @param {string} id
- * @param {{name: string, base_url: string|null, driver: string, key: {kind: 'keep'|'secret'|'env', value: string}}} form
+ * @param {{name: string, base_url: string|null, driver: string|null, session_affinity?: boolean, key: {kind: 'keep'|'secret'|'env', value: string}}} form
  * @param {{items: Record<string, Entry>}} got
  * @param {string} layer
  * @param {string|null} secret 粘贴的密钥存成的名字（`kind` 是 `secret` 时）
@@ -322,6 +322,10 @@ export function providerChanges(id, form, got, layer, secret) {
   put('name', form.name.trim() ? { value: form.name.trim() } : { unset: true });
   if (form.base_url !== null) put('base_url', form.base_url.trim() ? { input: form.base_url.trim() } : { unset: true });
   if (form.driver) put('driver', { value: form.driver });
+  const affinity = form.session_affinity;
+  if (affinity !== undefined && affinity !== (got.items?.[key('session_affinity')]?.value ?? false)) {
+    put('session_affinity', { value: affinity });
+  }
   // 一家一个 key（核心 8-25）：`providers.<编号>.key` 是一个引用
   if (form.key.kind === 'secret' && secret) put('key', { value: { secret } });
   if (form.key.kind === 'env' && form.key.value.trim()) put('key', { value: { env: form.key.value.trim() } });

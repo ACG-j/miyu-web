@@ -72,3 +72,18 @@ test('表照 formPlan 画：没有的项不出那一行；供应商页的密钥�
   const providers = read('providers.js');
   assert.match(providers, /p\.needs\?\.key === 'none' \? null : keyBlock\(dialog, p\)/);
 });
+
+test('会话亲和性默认关，只把拨过的值和这一层原来的值一起交给核心', () => {
+  const field = 'providers.relay.session_affinity';
+  const empty = { items: {} };
+  const enabled = { items: { [field]: { value: true, layers: [{ origin: { layer: 'system' }, value: true }] } } };
+  const form = { name: '', base_url: null, driver: null, key: { kind: 'keep', value: '' } };
+  const save = (got, affinity) => providerChanges('relay', { ...form, session_affinity: affinity }, got, 'system', null);
+  assert.equal(formPlan(null, empty, null).affinity, false);
+  assert.equal(formPlan(null, enabled, 'relay').affinity, true);
+  assert.deepEqual(save(empty, false), []);
+  assert.deepEqual(save(empty, true), [{ key: field, value: true, expect: {} }]);
+  assert.deepEqual(save(enabled, true), []);
+  assert.deepEqual(save(enabled, false), [{ key: field, value: false, expect: { value: true } }]);
+  assert.deepEqual(save(enabled, undefined), [], '不画的项不改');
+});

@@ -10,7 +10,7 @@ import { h, icon, replace } from '../../src/lib/dom.js';
 import { leave } from '../../src/lib/motion.js';
 import { validId, secretName, providerChanges, LAYER } from './model.js';
 import { formPlan, driverToWrite } from './provider-fields.js';
-import { select } from './rows.js';
+import { select, toggle } from './rows.js';
 
 /**
  * 开这张表。`id` 是编辑的那一家，新建是 `null`。
@@ -41,7 +41,15 @@ export function openProviderForm(dialog, id) {
   const drivers = template('driver')?.options ?? [];
   let driver = plan.driver.current ?? drivers[0]?.value ?? '';
   const driverBox = h('div.set-form-select');
-  const drawDriver = () => replace(driverBox, select(dialog, drivers, driver, (/** @type {string} */ v) => { driver = v; drawDriver(); }));
+  // 旧核心没有这一项。用通用开关，跟表里别的项一起存；切走接口时只藏起这一行。
+  const affinity = template('session_affinity');
+  const sw = affinity && !affinity.hidden ? toggle(plan.affinity, () => true) : null;
+  const affinityRow = sw ? row(affinity.name, sw) : null;
+  if (affinityRow) affinityRow.title = affinity.description;
+  const drawDriver = () => {
+    replace(driverBox, select(dialog, drivers, driver, (/** @type {string} */ v) => { driver = v; drawDriver(); }));
+    if (affinityRow) affinityRow.hidden = driver !== 'openai-responses';
+  };
   drawDriver();
   // 密钥：粘贴（密码框，编辑时空着是不改）或者环境变量的名字
   const keyRef = p?.key?.ref ?? '';
@@ -82,6 +90,8 @@ export function openProviderForm(dialog, id) {
       name: nameField.value,
       base_url: !urlField || (plan.url?.keepWhenEmpty && !urlField.value.trim()) ? null : urlField.value,
       driver: driverToWrite(plan, driver),
+      // 开关动画结束前点「保存」也要读到已经拨过去的值。
+      session_affinity: sw && !affinityRow?.hidden ? sw.getAttribute('aria-checked') === 'true' : undefined,
       key: { kind: /** @type {'secret'|'env'|'keep'} */ (!plan.key || (keyKind === 'secret' && !secret) ? 'keep' : keyKind), value: envField.value },
     };
     const why = await dialog.saveMany(layer, providerChanges(id, form, dialog.got, layer, secret));
@@ -101,6 +111,7 @@ export function openProviderForm(dialog, id) {
       row(t('name'), nameField),
       plan.url ? row(t('url'), urlField) : null,
       row(t('driver'), driverBox),
+      affinityRow,
       plan.key ? row(t('key'), h('div.set-form-keyrow', h('div.set-seg', kindButtons), keyBox)) : null),
     error,
     h('div.set-tool-pop-foot', h('button.set-btn', { type: 'button', onclick: close }, t('cancel')), saveButton));

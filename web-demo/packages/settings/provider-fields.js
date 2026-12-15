@@ -32,7 +32,8 @@ export function formPlan(p, got, id) {
       : urlEnv ? { value: '', hint: { env: urlEnv }, keepWhenEmpty: true }
         : { value: inputText(p?.base_url ?? ''), hint: null, keepWhenEmpty: false };
   const driver = id ? packageValue(got, id, 'driver') : null;
-  return { url, key: shows(needs.key), driver: { current: p?.driver ?? null, packaged: typeof driver === 'string' ? driver : null } };
+  const affinity = id ? got?.items?.[`providers.${keySegment(id)}.session_affinity`]?.value === true : false;
+  return { url, key: shows(needs.key), affinity, driver: { current: p?.driver ?? null, packaged: typeof driver === 'string' ? driver : null } };
 }
 
 /**
